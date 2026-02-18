@@ -147,7 +147,7 @@ while program_running:
     oliver_number = pyperclip.paste()
     print(f"clipboard found: {oliver_number}")
     if oliver_number[0] != "E":
-        messagebox.showerror("Error", "Copied text does not start with E or is not an oliver number")
+        messagebox.showerror("Error", "Clipboard does not start with E or is not an oliver number")
         continue
     if not program_running:
         break
