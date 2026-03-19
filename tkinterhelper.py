@@ -4,6 +4,74 @@ from PIL import Image, ImageTk
 
 import os
 
+from tkinter import ttk
+from customtkinter import *
+
+class frameButton(CTkFrame):
+    """frame that can change colour on hover + on click!"""
+    def __init__(self, master, normal_colour="#E0E0E0", hover_colour="#D5D5D5", click_colour="#C6C6C6", command=None, **kwargs):
+        
+        super().__init__(master, fg_color=normal_colour, **kwargs)
+
+        self.normal_colour = normal_colour
+        self.hover_colour = hover_colour
+        self.click_colour = click_colour
+
+        self.command = command
+        self.is_hovered = False
+        self.is_clicked = False
+
+        # Bind events to this frame
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
+        self.bind("<ButtonPress-1>", self._on_click)
+        self.bind("<ButtonRelease-1>", self._on_release)
+
+    def add_children_bindings(self):
+        """Binds on hover and onclick to children"""
+        for widget in self.winfo_children():
+            widget.bind("<Enter>", self._on_enter)
+            #widget.bind("<Leave>", self._on_leave)
+            widget.bind("<ButtonPress-1>", self._on_click)
+            widget.bind("<ButtonRelease-1>", self._on_release)
+
+    
+    def _on_enter(self, event=None):
+        if not self.is_clicked:
+            self.configure(fg_color=self.hover_colour)
+            self.is_hovered = True
+        else:
+            self.configure(fg_color=self.click_colour)
+
+    def _on_leave(self, event=None):
+        x, y = self.winfo_pointerxy()
+        hovered_widget = self.winfo_containing(x, y)
+
+        if is_descendant(hovered_widget, self):
+            self.is_hovered = True
+        else:
+            self.configure(fg_color=self.normal_colour)
+            self.is_hovered = False
+
+    def _on_click(self, event=None):
+        self.is_clicked = True
+        self.configure(fg_color=self.click_colour)
+
+    def _on_release(self, event=None):
+        # x, y = self.winfo_pointerxy()
+        # hovered_widget = self.winfo_containing(x, y)
+        # if hovered_widget is self or hovered_widget in self.winfo_children():
+        #     self.is_hovered = True
+        # else:
+        #     self.is_hovered = False
+        self.is_clicked = False
+        if self.is_hovered:
+            self.configure(fg_color=self.hover_colour)
+            if self.command:
+                self.command()
+        # else:
+        #     self.configure(fg_color=self.normal_colour)
+
 def get_dimensions(widget: Widget, string:bool = False) -> str:
     widget.winfo_toplevel().update()
 
@@ -44,7 +112,7 @@ def do_Use_Custom_Window_Title_Bar(root: Tk, text_colour: str, background_colour
 
     #print(get_dimensions(title_bar))
 
-def do_load_images(SCRIPT_DIRECTORY: str = None) -> dict:
+def do_load_images(SCRIPT_DIRECTORY: str | None = None, images_to_resize: dict[str, dict[str, int | float]] | None = None) -> dict:
     if not SCRIPT_DIRECTORY:
         SCRIPT_DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 
@@ -64,6 +132,15 @@ def do_load_images(SCRIPT_DIRECTORY: str = None) -> dict:
         for asset in os.listdir(FOLDER_DIRECTORY):
             asset_path: str = os.path.join(FOLDER_DIRECTORY, asset)
             asset_image = Image.open(asset_path)
+
+            if images_to_resize:
+
+                if asset in images_to_resize.keys():
+                    zoom = {"x": images_to_resize[asset]["zoom_x"], "y": images_to_resize[asset]["zoom_y"]}
+                    original_size = asset_image.size
+                    new_size = (int(original_size[0]*zoom["x"]), int(original_size[1]*zoom["y"]))
+                    asset_image = asset_image.resize(new_size, Image.Resampling.LANCZOS)
+            
             asset_imagetk = ImageTk.PhotoImage(asset_image)
             assets[folder].update({asset[:len(asset)-4]: asset_imagetk})
 
@@ -105,6 +182,13 @@ def update_window_size(root: Tk, window_width: int = 500, window_height: int = 4
     root.wm_minsize(width=window_dimensions["x"], height=window_dimensions["y"])
     root.wm_maxsize(width=window_dimensions["x"], height=window_dimensions["y"])
 
+def is_descendant(widget , ancestor):
+    w = widget
+    while w is not None:
+        if w == ancestor:
+            return True
+        w = w.master
+    return False
 
 if __name__ == "__main__":
 
