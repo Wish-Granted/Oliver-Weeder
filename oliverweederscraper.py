@@ -30,7 +30,11 @@ def run_main_menu() -> None:
         root: CTk = CTk()
         ttk_styles = ttk.Style()
         init_style_sheet()
-        assets = do_load_images(SCRIPT_DIRECTORY, {"mode_1_example.png": {"zoom_x": 0.2, "zoom_y": 0.2}})
+        assets = do_load_images(SCRIPT_DIRECTORY, {
+                                                "mode_1_example.png": {"zoom_x": 0.2, "zoom_y": 0.2},
+                                                "mode_2_example.png": {"zoom_x": 0.2, "zoom_y": 0.2}
+                                                }
+        )
 
         root.wm_iconphoto(False, assets["other"]["app_icon"])
         root.title("SCBO Oliver Weeder")
@@ -86,8 +90,8 @@ def run_mode_selection(root: Tk, frame_Window: Frame) -> None:
 
     mode_2_frame: frameButton = frameButton(modes_frame, mode_frame_fg_normal, mode_frame_fg_hovered, mode_frame_fg_clicked, command=lambda: do_clear_frame(frame_Window), corner_radius=10, border_width=2, border_color="black")
     new_label: CTkLabel = CTkLabel(mode_2_frame, text = "CSV Upload", font=(default_font, 16))
-    new_description: CTkLabel = CTkLabel(mode_2_frame, text = "Upload a CSV of oliver numbers\nor just a text file seperated by comma", font=(default_font, 12))
-    new_example: CTkLabel = CTkLabel(mode_2_frame, text="", image=assets["mode_selection"]["mode_1_example"])
+    new_description: CTkLabel = CTkLabel(mode_2_frame, text = "Upload a CSV of oliver numbers\nor a text file seperated by comma", font=(default_font, 12))
+    new_example: CTkLabel = CTkLabel(mode_2_frame, text="", image=assets["mode_selection"]["mode_2_example"])
     mode_2_frame.add_children_bindings()
 
     mode_2_frame.pack(side=LEFT, ipadx=10, ipady=5)
