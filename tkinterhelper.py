@@ -31,7 +31,7 @@ class frameButton(CTkFrame):
         """Binds on hover and onclick to children"""
         for widget in self.winfo_children():
             widget.bind("<Enter>", self._on_enter)
-            #widget.bind("<Leave>", self._on_leave)
+            widget.bind("<Leave>", self._on_leave)
             widget.bind("<ButtonPress-1>", self._on_click)
             widget.bind("<ButtonRelease-1>", self._on_release)
 
@@ -42,13 +42,15 @@ class frameButton(CTkFrame):
             self.is_hovered = True
         else:
             self.configure(fg_color=self.click_colour)
+            self.is_hovered = True
 
     def _on_leave(self, event=None):
         x, y = self.winfo_pointerxy()
         hovered_widget = self.winfo_containing(x, y)
-
         if is_descendant(hovered_widget, self):
             self.is_hovered = True
+            if type(hovered_widget) == CTkCanvas:
+                self.grab_set()
         else:
             self.configure(fg_color=self.normal_colour)
             self.is_hovered = False
@@ -58,19 +60,11 @@ class frameButton(CTkFrame):
         self.configure(fg_color=self.click_colour)
 
     def _on_release(self, event=None):
-        # x, y = self.winfo_pointerxy()
-        # hovered_widget = self.winfo_containing(x, y)
-        # if hovered_widget is self or hovered_widget in self.winfo_children():
-        #     self.is_hovered = True
-        # else:
-        #     self.is_hovered = False
         self.is_clicked = False
         if self.is_hovered:
             self.configure(fg_color=self.hover_colour)
             if self.command:
                 self.command()
-        # else:
-        #     self.configure(fg_color=self.normal_colour)
 
 def get_dimensions(widget: Widget, string:bool = False) -> str:
     widget.winfo_toplevel().update()
