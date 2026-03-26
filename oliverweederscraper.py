@@ -22,6 +22,9 @@ def init_style_sheet() -> None:
     ttk_styles.configure("TButton",
                 font=(default_font, 12),
                 borderwidth=5)
+    ttk_styles.configure("Small.TButton",
+                font=(default_font, 10),
+                borderwidth=5)
 
 def run_main_menu() -> None:
     global first_launch, ttk_styles, assets
@@ -67,37 +70,48 @@ def run_mode_selection(root: Tk, frame_Window: Frame) -> None:
 
     title.place(relx=0.5, rely=0.1, anchor=CENTER)
 
+    def on_mode_selected(mode_number: int = 0):
+        do_clear_frame(frame_Window)
+
     modes_frame: Frame = Frame(frame_Window)
 
-    mode_frame_fg_normal = "#E0E0E0"
-    mode_frame_fg_hovered = "#D5D5D5"
-    mode_frame_fg_clicked = "#C6C6C6"
-
-    mode_1_frame: frameButton = frameButton(modes_frame, mode_frame_fg_normal, mode_frame_fg_hovered, mode_frame_fg_clicked, command=lambda: do_clear_frame(frame_Window), corner_radius=10, border_width=2, border_color="black")
+    mode_1_frame: CTkFrame = CTkFrame(modes_frame, fg_color="transparent")
     classic_label: CTkLabel = CTkLabel(mode_1_frame, text = "Classic", font=(default_font, 16))
     classic_description: CTkLabel = CTkLabel(mode_1_frame, text = "Copy oliver number from planner\nand hit f2 to return and weed", font=(default_font, 12))
-    classic_example: CTkLabel = CTkLabel(mode_1_frame, text="", image=assets["mode_selection"]["mode_1_example"])
-    mode_1_frame.add_children_bindings()
-
-    centre_line: Frame = Frame(modes_frame, height=150, width=2, background="#000000")
+    classic_example: ttk.Label = ttk.Label(mode_1_frame, text="", image=assets["mode_selection"]["mode_1_example"], borderwidth=2)
+    classic_select: ttk.Button = ttk.Button(mode_1_frame, text="Select", style="Small.TButton", command=lambda: on_mode_selected())
+    bind_all_children(mode_1_frame, {"<ButtonRelease-1>": lambda event: on_mode_selected(),
+                                     "<Enter>"          : lambda event: event.widget.config(cursor="hand2"),
+                                     "<Leave>"          : lambda event: event.widget.config(cursor="")
+                                     }
+    )
 
     mode_1_frame.pack(side=LEFT, ipadx=10, ipady=5)
-    classic_label.pack(side="top", pady=(5,5))
+    classic_label.pack(side="top", pady=5)
     classic_description.pack(side="top")
-    classic_example.pack(side="top", pady=(10,5))
+    classic_example.pack(side="top", pady=10)
+    classic_select.pack(side="top")
 
+    centre_line: Frame = Frame(modes_frame, height=150, width=2, background="#000000")
     centre_line.pack(side=LEFT, padx=50)
 
-    mode_2_frame: frameButton = frameButton(modes_frame, mode_frame_fg_normal, mode_frame_fg_hovered, mode_frame_fg_clicked, command=lambda: do_clear_frame(frame_Window), corner_radius=10, border_width=2, border_color="black")
+    mode_2_frame: CTkFrame = CTkFrame(modes_frame, fg_color="transparent")
     new_label: CTkLabel = CTkLabel(mode_2_frame, text = "CSV Upload", font=(default_font, 16))
     new_description: CTkLabel = CTkLabel(mode_2_frame, text = "Upload a CSV of oliver numbers\nor a text file seperated by comma", font=(default_font, 12))
-    new_example: CTkLabel = CTkLabel(mode_2_frame, text="", image=assets["mode_selection"]["mode_2_example"])
-    mode_2_frame.add_children_bindings()
+    new_example: ttk.Label = ttk.Label(mode_2_frame, text="", image=assets["mode_selection"]["mode_2_example"], borderwidth=2)
+    new_select: ttk.Button = ttk.Button(mode_2_frame, text="Select", style="Small.TButton", command=lambda: on_mode_selected())
+    bind_all_children(mode_2_frame, {"<ButtonRelease-1>": lambda event: on_mode_selected(),
+                                     "<Enter>"          : lambda event: event.widget.config(cursor="hand2"),
+                                     "<Leave>"          : lambda event: event.widget.config(cursor="")
+                                     }
+    )
+
 
     mode_2_frame.pack(side=LEFT, ipadx=10, ipady=5)
-    new_label.pack(side="top", pady=(5,5))
+    new_label.pack(side="top", pady=5)
     new_description.pack(side="top")
-    new_example.pack(side="top", pady=(10,5))
+    new_example.pack(side="top", pady=10)
+    new_select.pack(side="top")
 
     modes_frame.place(relx=0.5, rely=0.575, anchor=CENTER)
 
