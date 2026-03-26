@@ -1,5 +1,6 @@
 from tkinter import *
 from tkinter import messagebox
+from tkinter.scrolledtext import ScrolledText
 from PIL import Image, ImageTk
 
 import os
@@ -191,6 +192,12 @@ def is_descendant(widget , ancestor):
             return True
         w = w.master
     return False
+
+def insert_into_text_widget(text_widget: Text | ScrolledText, text: str):
+    text_widget.config(state=NORMAL)
+    text_widget.insert(END, text+"\n")
+    text_widget.see(END)
+    text_widget.config(state=DISABLED)
 
 if __name__ == "__main__":
 
