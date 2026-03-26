@@ -77,6 +77,14 @@ def get_dimensions(widget: Widget, string:bool = False) -> str:
     else:
         return widget_width, widget_height
 
+def bind_all_children(parent_widget: Widget, event_handlers: dict[str:], bind_parent: bool = False):
+    for child in parent_widget.winfo_children():
+        for event, command in event_handlers.items():
+            child.bind(event, command)
+    if bind_parent:
+        for event, command in event_handlers.items():
+            child.bind(event, command)
+
 def do_Use_Custom_Window_Title_Bar(root: Tk, text_colour: str, background_colour: str, font):
     root.overrideredirect(True)  # Remove the default title bar
     # Custom title bar
