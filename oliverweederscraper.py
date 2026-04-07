@@ -14,11 +14,13 @@ import threading
 
 from tkinterhelper import *
 
+debug = True
+
 SCRIPT_DIRECTORY: str = os.path.dirname(os.path.abspath(__file__))
 default_font: str = "Bahnschrift"
 first_launch = True
 assets: dict
-window_dimensions = {"x": 500, "y":425}
+WINDOW_DIMENSIONS = {"x": 500, "y":450}
 
 keyboard_controller = keyboard.Controller()
 
@@ -51,8 +53,7 @@ def run_main_menu() -> None:
 
         first_launch = False
 
-    window_dimensions = {"x": 300, "y":450}
-    update_window_size(root, window_dimensions["x"], window_dimensions["y"], centered=True)
+    update_window_size(root, WINDOW_DIMENSIONS["x"], WINDOW_DIMENSIONS["y"], centered=True)
 
     title: Label = Label(frame_Window, text="SCBO Oliver Weeder", font=(default_font, 18, "bold"))
     title.place(relx=0.5, rely=0.15, anchor=CENTER)
@@ -67,8 +68,6 @@ def run_main_menu() -> None:
     root.mainloop()
 
 def run_mode_selection(root: Tk, frame_Window: Frame) -> None:
-    window_dimensions: dict[str:int] = {"x": 600, "y":300}
-    update_window_size(root, window_dimensions["x"], window_dimensions["y"], centered=True)
 
     title: Label = Label(frame_Window, text = "Select your mode", font=(default_font, 18, "bold"))
 
@@ -121,30 +120,35 @@ def run_mode_selection(root: Tk, frame_Window: Frame) -> None:
     modes_frame.place(relx=0.5, rely=0.575, anchor=CENTER)
 
 def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
-    window_dimensions = {"x": 300, "y":450}
-    update_window_size(root, window_dimensions["x"], window_dimensions["y"], centered=True)
+    raise_above_all(root, True, True)
 
     def open_chrome_window():
         global driver, wait
-        insert_into_text_widget(startup_logs, "loading...\nplease do not touch")
+        insert_into_text_widget(startup_logs, "loading...\nplease do not touch the mouse")
 
-        #FOR TESING
-        do_clear_frame(frame_Window, on_finish=lambda: run_classic_mode(root, frame_Window) if mode_number == 1 else run_upload_mode(root, frame_Window))
-        
         driver = webdriver.Chrome()
 
         insert_into_text_widget(startup_logs, "Opened window")
-        driver.get("https://librarya.bne.catholic.edu.au/oliver/circulation/circulationDesk/dialog.do?_open=1")
+
+        if debug:
+            driver.get("file:///C:/Users/DylanGrant/OneDrive - Brisbane Catholic Education/Documents/Projects/Python Projects/OliverWeeder!/oliver_mock.html")
+        else:
+            driver.get("https://librarya.bne.catholic.edu.au/oliver/circulation/circulationDesk/dialog.do?_open=1")
 
         wait = WebDriverWait(driver, 99999)
+
         try:
             global return_window, weed_window, barcode_input, weed_input, weed_confirm
-            wait.until(EC.presence_of_element_located((By.NAME, "corporationAlias")))
-            dropdown = Select(driver.find_element(By.NAME, "corporationAlias"))
-            dropdown.select_by_value("SCBO") 
-            submit_button = driver.find_element(By.XPATH, "//button[text()='GO']")
-            submit_button.click()
-            insert_into_text_widget(startup_logs, "Navigated to SSO")
+            if debug:
+                # Skip SSO/login for debug
+                insert_into_text_widget(startup_logs, "DEBUG: skipping login")
+            if not debug:
+                wait.until(EC.presence_of_element_located((By.NAME, "corporationAlias")))
+                dropdown = Select(driver.find_element(By.NAME, "corporationAlias"))
+                dropdown.select_by_value("SCBO") 
+                submit_button = driver.find_element(By.XPATH, "//button[text()='GO']")
+                submit_button.click()
+                insert_into_text_widget(startup_logs, "Navigated to SSO")
 
             with keyboard_controller.pressed(keyboard.Key.cmd):   # Windows key
                 keyboard_controller.press(keyboard.Key.left)
@@ -157,11 +161,15 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
 
             sleep(0.2)
             insert_into_text_widget(startup_logs, "Moved window to the left")
+            raise_above_all(root)
 
-            #click brisbane catholic education
-            bce_button = wait.until(EC.element_to_be_clickable((By.XPATH, '//*[@id="logonForm"]/div[1]/div[1]/a')))
-            bce_button.click()
-            insert_into_text_widget(startup_logs, "Please sign in")
+            if not debug:
+                driver.refresh()
+
+                #click brisbane catholic education
+                bce_button = wait.until(EC.element_to_be_clickable((By.XPATH, '//*[@id="logonForm"]/div[1]/div[1]/a')))
+                bce_button.click()
+                insert_into_text_widget(startup_logs, "Please sign in")
 
             #wait until return serach bar is found
             barcode_input = wait.until(EC.presence_of_element_located((By.ID, "circDeskUserText")))
@@ -171,10 +179,11 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
 
             barcode_input = wait.until(EC.presence_of_element_located((By.ID, "circDeskUserText")))
             insert_into_text_widget(startup_logs, "Return menu found")
-
-            #open management window
-            management_button = wait.until(EC.presence_of_element_located((By.XPATH, '//*[@id="window_management"]')))
-            management_button.click()
+            
+            if not debug:
+                #open management window
+                management_button = wait.until(EC.presence_of_element_located((By.XPATH, '//*[@id="window_management"]')))
+                management_button.click()
 
             #wait until 2 windows
             wait.until(EC.number_of_windows_to_be(2))
@@ -189,13 +198,16 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
             with keyboard_controller.pressed(keyboard.Key.cmd):   # Windows key
                 keyboard_controller.press(keyboard.Key.right)
                 keyboard_controller.release(keyboard.Key.right)
+            insert_into_text_widget(startup_logs, "Moved window to the right")
+            raise_above_all(root)
 
-            #open cataloguing drop down
-            cataloguing_button = wait.until(EC.presence_of_element_located((By.XPATH, '//*[@id="menu_cataloguing"]'))) 
-            cataloguing_button.click()
-            #open weeding interface
-            weeding_button = wait.until(EC.element_to_be_clickable((By.XPATH, '//*[@id="menuItem_weeding"]'))) 
-            weeding_button.click()
+            if not debug:
+                #open cataloguing drop down
+                cataloguing_button = wait.until(EC.presence_of_element_located((By.XPATH, '//*[@id="menu_cataloguing"]'))) 
+                cataloguing_button.click()
+                #open weeding interface
+                weeding_button = wait.until(EC.element_to_be_clickable((By.XPATH, '//*[@id="menuItem_weeding"]'))) 
+                weeding_button.click()
 
             #wait until weed input is found
             weed_input = wait.until(EC.presence_of_element_located((By.ID, "weedItemForm_barcodes")))
@@ -205,7 +217,7 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
             insert_into_text_widget(startup_logs, "weed menu found")
 
             do_clear_frame(frame_Window, on_finish=lambda: run_classic_mode(root, frame_Window) if mode_number == 1 else run_upload_mode(root, frame_Window))
-        except (selenium.common.exceptions.NoSuchWindowException, selenium.common.exceptions.InvalidSessionIdException):
+        except (selenium.common.exceptions.NoSuchWindowException, selenium.common.exceptions.InvalidSessionIdException, selenium.common.exceptions.WebDriverException):
             pass
 
     def start_setup_thread():
@@ -228,7 +240,6 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
     start.place(relx=0.5, rely=0.5, anchor=CENTER)
 
     startup_logs: ScrolledText = ScrolledText(frame_Window, width=30, height=14)
-
 
 def run_classic_mode(root: Tk, frame_Window: Frame) -> None:
     ...
