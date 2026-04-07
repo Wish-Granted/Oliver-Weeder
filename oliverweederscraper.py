@@ -30,7 +30,9 @@ def init_style_sheet() -> None:
                 borderwidth=5)
     ttk_styles.configure("Small.TButton",
                 font=(default_font, 10),
-                borderwidth=5)
+                borderwidth=5),
+    ttk_styles.configure("Custom.TCheckbutton",
+                font=(default_font, 10))
 
 def run_main_menu() -> None:
     global first_launch, ttk_styles, assets
@@ -242,7 +244,109 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
     startup_logs: ScrolledText = ScrolledText(frame_Window, width=30, height=14)
 
 def run_classic_mode(root: Tk, frame_Window: Frame) -> None:
-    ...
+    raise_above_all(root)
+
+    current_keybind = "F2"
+    listener = None
+
+    title: Label = Label(frame_Window, text = "Begin weeding", font=(default_font, 18, "bold"))
+    title.place(relx=0.5, rely=0.02, anchor=CENTER)
+
+    instructions: Label = Label(frame_Window, text = f"Highlight an oliver number\nand hit '{current_keybind.upper()}' to return and weed it", font=(default_font, 12))
+    instructions.place(relx=0.5, rely=0.12, anchor=CENTER)
+
+    def start_key_listener():
+        nonlocal listener
+        if listener:
+            listener.stop()
+
+        def on_press(key):
+            try:
+                key_name = key.char.lower() if key.char else None
+            except AttributeError:
+                key_name = str(key).replace("Key.", "")
+
+            if key_name == current_keybind.lower():
+                with keyboard_controller.pressed(keyboard.Key.ctrl):
+                    keyboard_controller.press("c")
+                    keyboard_controller.release("c")
+                driver.switch_to.window(return_window)
+
+                oliver_number = pyperclip.paste()
+                if oliver_number[0].lower() != "e" and oliver_number[0].lower() != "a" and oliver_number[0:2].lower() != "pw" and oliver_number[0].lower() != "r":
+                    messagebox.showerror("Error", "Clipboard does not start with E or is not an oliver number")
+                barcode_input.send_keys(oliver_number)
+                barcode_input.send_keys(u'\ue007') #\ue007 = enter
+
+                wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "td.circDeskRecordLink div.circDesk")))
+                return_info_element = driver.find_element(By.CSS_SELECTOR, "td.circDeskRecordLink div.circDesk")
+                insert_log(f"{oliver_number}: {return_info_element.text}", pady=(3,3))
+
+                driver.switch_to.window(weed_window)
+                weed_input.clear()
+                weed_input.send_keys(oliver_number)
+                weed_confirm.click()
+
+        listener = keyboard.Listener(on_press=on_press)
+        listener.start()  # non-blocking
+
+    def on_closing():
+        nonlocal listener
+        if listener:
+            listener.stop()
+        root.destroy()
+
+    # Bind the window close button (X) to our cleanup function
+    root.protocol("WM_DELETE_WINDOW", on_closing)
+
+    def change_keybind(root):    
+        # Create popup window
+        popup_change_keybind = Toplevel(root)
+        raise_above_all(popup_change_keybind, False, True)
+        popup_change_keybind.title("Set Keybind")
+        popup_dimensions = {"x": 250, "y":100}
+        update_window_size(popup_change_keybind, popup_dimensions["x"], popup_dimensions["y"], centered=True)
+        popup_change_keybind.grab_set()  # Make it modal
+
+        prompt = Label(popup_change_keybind, text="Press any key...")
+        prompt.pack(expand=True)
+
+        def on_key(event):
+            nonlocal current_keybind
+            current_keybind = event.keysym.lower()
+            print(f"New keybind set: {current_keybind}")       # Return the key to your main app
+            instructions.config(text=f"Highlight an oliver number\nand hit '{current_keybind.upper()}' to return and weed it")
+            status.config(text=f"Waiting for '{current_keybind.upper()}' press")
+            popup_change_keybind.destroy()     # Close popup
+            start_key_listener()
+
+        popup_change_keybind.bind("<Key>", on_key)
+        popup_change_keybind.focus_set()
+
+    change_keybind_button: ttk.Button = ttk.Button(frame_Window, text="Change keybind", style="Small.TButton", command=lambda: change_keybind(root))
+    change_keybind_button.place(relx=0.5, rely=0.22, anchor=CENTER)
+    status: Label = Label(frame_Window, text=f"Waiting for '{current_keybind.upper()}' press", font=(default_font, 10))
+    status.place(relx=0.5, rely=0.275, anchor=CENTER)
+
+    def on_toggle_always_on_top():
+        if is_always_on_top.get() == 1:
+            raise_above_all(root, focus=True, keep_above=True)
+        else:
+            raise_above_all(root, focus=False, keep_above=False)
+
+    is_always_on_top = IntVar(value=0)
+    option_always_on_top: ttk.Checkbutton = ttk.Checkbutton(frame_Window, text="Always on top?", takefocus=0, variable=is_always_on_top, command=on_toggle_always_on_top)
+    option_always_on_top.place(relx=0.5, rely=0.33, anchor=CENTER)
+
+    log_border_frame: CTkFrame = CTkFrame(frame_Window, height=250, width=450, border_width=2, corner_radius=10, fg_color="#e0e0e0", border_color="#000000")
+    log_border_frame.place(relx=0.5, rely=0.38, anchor='n')
+    log_frame: CTkScrollableFrame = CTkScrollableFrame(log_border_frame, width=430, height=230, fg_color="transparent")
+    log_frame.pack(padx=10, pady=10, fill=BOTH, expand=True)
+
+    def insert_log(text: str = "", pady: int | tuple[int] = 5):
+        CTkLabel(log_frame, text=text).pack(pady=pady)
+
+    start_key_listener()
 
 def run_upload_mode(root: Tk, frame_Window: Frame) -> None:
     ...
