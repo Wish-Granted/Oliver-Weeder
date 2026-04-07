@@ -8,6 +8,8 @@ import os
 from tkinter import ttk
 from customtkinter import *
 
+import ctypes
+
 class frameButton(CTkFrame):
     """frame that can change colour on hover + on click!"""
     def __init__(self, master, normal_colour="#E0E0E0", hover_colour="#D5D5D5", click_colour="#C6C6C6", command=None, **kwargs):
@@ -198,6 +200,15 @@ def insert_into_text_widget(text_widget: Text | ScrolledText, text: str):
     text_widget.insert(END, text+"\n")
     text_widget.see(END)
     text_widget.config(state=DISABLED)
+
+def raise_above_all(window: Tk, focus: bool = False, keep_above: bool = False):
+    window.lift() # Brings window to top within its application
+    window.attributes('-topmost', True) # Brings window above all other applications
+    window.update() # Forces the window manager to process the request immediately
+    if not keep_above:
+        window.attributes('-topmost', False) # Allows other windows to cover it later
+    if focus:
+        window.focus_force() # Forces focus to the window
 
 if __name__ == "__main__":
 
