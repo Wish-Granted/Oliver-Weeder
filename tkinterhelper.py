@@ -8,8 +8,6 @@ import os
 from tkinter import ttk
 from customtkinter import *
 
-import ctypes
-
 class frameButton(CTkFrame):
     """frame that can change colour on hover + on click!"""
     def __init__(self, master, normal_colour="#E0E0E0", hover_colour="#D5D5D5", click_colour="#C6C6C6", command=None, **kwargs):
