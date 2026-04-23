@@ -1,5 +1,4 @@
 from selenium import webdriver
-from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
@@ -401,7 +400,7 @@ def run_upload_mode(root: Tk, frame_Window: Frame) -> None:
             file_type = "clipboard"
 
         if file_type == "csv":
-            popup_title: Label = Label(popup_configure_formatting, text="Select CSV Column", font=(default_font, 18, "bold")) 
+            popup_title: Label = Label(popup_configure_formatting, text="Select CSV asset/barcode Column", font=(default_font, 18, "bold")) 
             popup_title.place(relx=0.5, rely=0.15,anchor=CENTER)
             
             with open(file_path, newline='', encoding='utf-8') as file:
