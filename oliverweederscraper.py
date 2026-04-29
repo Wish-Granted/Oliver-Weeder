@@ -16,7 +16,7 @@ import csv
 from tkinterhelper import *
 from tkinter import filedialog
 
-debug = True
+debug = False
 
 SCRIPT_DIRECTORY: str = os.path.dirname(os.path.abspath(__file__))
 default_font: str = "Bahnschrift"
@@ -49,7 +49,7 @@ def run_main_menu() -> None:
                                                 }
         )
 
-        root.wm_iconphoto(False, assets["other"]["app_icon"])
+        root.after(100, lambda: root.iconphoto(False, assets["other"]["app_icon"]))
         root.title("SCBO Oliver Weeder")
 
         frame_Window = Frame(root, bg="#f0f0f0", border=5, relief=None)
