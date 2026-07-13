@@ -16,7 +16,51 @@ import csv
 from tkinterhelper import *
 from tkinter import filedialog
 
-debug = False
+import sys
+
+if sys.platform == 'win32':
+    is_windows = True
+else:
+    is_windows = False
+
+if not is_windows:
+    from MacKeyListener import MacKeyListener
+
+from pathlib import Path
+import queue
+
+# Tkinter (and the Tcl interpreter underneath it) is only safe to touch
+# from the thread running mainloop(). This includes root.after() itself -
+# calling it from a background thread is not safe and can crash the
+# process (this bit macOS specifically, via a GIL-related PyObjC/Tcl
+# threading fault). Background threads must only ever put() a callable
+# onto this queue; _poll_gui_queue (scheduled by the main thread, on
+# itself) is what actually executes them.
+_gui_queue: "queue.Queue" = queue.Queue()
+
+def run_on_main_thread(callable_) -> None:
+    """Safe to call from ANY thread. Queues `callable_` to run on the
+    Tkinter main thread shortly. Never call root.after() directly from a
+    background thread - use this instead."""
+    _gui_queue.put(callable_)
+
+def _poll_gui_queue(root: Tk) -> None:
+    # Runs on the main thread only (self-rescheduled below), so it's safe
+    # for this function - and only this function - to call root.after().
+    while True:
+        try:
+            callable_ = _gui_queue.get_nowait()
+        except queue.Empty:
+            break
+        try:
+            callable_()
+        except Exception as e:
+            print(f"GUI queue callback error: {e}")
+    root.after(50, lambda: _poll_gui_queue(root))
+
+# Set to False before shipping a release build - True points the app at
+# oliver_mock.html instead of the real Oliver site.
+debug = True
 
 SCRIPT_DIRECTORY: str = os.path.dirname(os.path.abspath(__file__))
 default_font: str = "Bahnschrift"
@@ -26,23 +70,31 @@ WINDOW_DIMENSIONS = {"x": 500, "y":450}
 
 keyboard_controller = keyboard.Controller()
 
-def init_style_sheet() -> None:
+def init_style_sheet(root: Tk) -> None:
+    root.option_add("*Background", "#f0f0f0")
+    root.option_add("*Label.Foreground", "#000000")
+    ttk_styles.configure(".", background="#f0f0f0")
+    
     ttk_styles.configure("TButton",
                 font=(default_font, 12),
-                borderwidth=5)
+                borderwidth=5,
+                background="#f0f0f0")
     ttk_styles.configure("Small.TButton",
                 font=(default_font, 10),
-                borderwidth=5),
+                borderwidth=5,
+                background="#f0f0f0"),
     ttk_styles.configure("Custom.TCheckbutton",
-                font=(default_font, 10)),
+                font=(default_font, 10),
+                background="#f0f0f0"),
 
 def run_main_menu() -> None:
     global first_launch, ttk_styles, assets
 
     if first_launch == True:
+        set_appearance_mode("light")
         root: CTk = CTk()
         ttk_styles = ttk.Style()
-        init_style_sheet()
+        init_style_sheet(root)
         assets = do_load_images(SCRIPT_DIRECTORY, {
                                                 "mode_1_example.png": {"zoom_x": 0.2, "zoom_y": 0.2},
                                                 "mode_2_example.png": {"zoom_x": 0.2, "zoom_y": 0.2}
@@ -51,6 +103,7 @@ def run_main_menu() -> None:
 
         root.after(100, lambda: root.iconphoto(False, assets["other"]["app_icon"]))
         root.title("SCBO Oliver Weeder")
+        root.after(50, lambda: _poll_gui_queue(root))
 
         frame_Window = Frame(root, bg="#f0f0f0", border=5, relief=None)
         frame_Window.pack(expand=True, fill="both")
@@ -64,7 +117,20 @@ def run_main_menu() -> None:
 
     logo: Label = Label(frame_Window, image=assets["main_menu"]["logo"])
 
-    button_start: Button = ttk.Button(frame_Window, text="Start", command=lambda: do_clear_frame(frame_Window, lambda: run_mode_selection(root, frame_Window)))
+    if is_windows:
+        button_start: ttk.Button = ttk.Button(frame_Window, text="Start", command=lambda: do_clear_frame(frame_Window, lambda: run_mode_selection(root, frame_Window)))
+    else:
+        button_start = CTkButton(
+            frame_Window, 
+            text="Start", 
+            fg_color="#ffffff", 
+            hover_color="#3c73e6", 
+            text_color="black", 
+            width=100,
+            font=(default_font, 12),
+            border_width=1,
+            command=lambda: do_clear_frame(frame_Window, lambda: run_mode_selection(root, frame_Window))
+        )
 
     logo.place(relx=0.5, rely=0.5, anchor=CENTER)
     button_start.place(relx=0.5, rely=0.85, anchor=CENTER)
@@ -87,7 +153,21 @@ def run_mode_selection(root: Tk, frame_Window: Frame) -> None:
     classic_label: CTkLabel = CTkLabel(mode_1_frame, text = "Classic", font=(default_font, 16))
     classic_description: CTkLabel = CTkLabel(mode_1_frame, text = "Copy oliver number from planner\nand hit f2 to return and weed", font=(default_font, 12))
     classic_example: ttk.Label = ttk.Label(mode_1_frame, text="", image=assets["mode_selection"]["mode_1_example"], borderwidth=2)
-    classic_select: ttk.Button = ttk.Button(mode_1_frame, text="Select", style="Small.TButton", command=lambda: on_mode_selected())
+    if is_windows:
+        classic_select: ttk.Button = ttk.Button(mode_1_frame, text="Select", style="Small.TButton", command=lambda: on_mode_selected(1))
+    else:
+        classic_select = CTkButton(
+            mode_1_frame, 
+            text="Select", 
+            fg_color="#ffffff", 
+            hover_color="#3c73e6", 
+            text_color="black", 
+            width=80,
+            font=(default_font, 10),
+            border_width=1,
+            command=lambda: on_mode_selected(1)
+        )
+        
     bind_all_children(mode_1_frame, {"<ButtonRelease-1>": lambda event: on_mode_selected(1),
                                      "<Enter>"          : lambda event: event.widget.config(cursor="hand2"),
                                      "<Leave>"          : lambda event: event.widget.config(cursor="")
@@ -107,7 +187,20 @@ def run_mode_selection(root: Tk, frame_Window: Frame) -> None:
     new_label: CTkLabel = CTkLabel(mode_2_frame, text = "CSV Upload", font=(default_font, 16))
     new_description: CTkLabel = CTkLabel(mode_2_frame, text = "Upload a CSV of oliver numbers\nor a text file seperated by comma", font=(default_font, 12))
     new_example: ttk.Label = ttk.Label(mode_2_frame, text="", image=assets["mode_selection"]["mode_2_example"], borderwidth=2)
-    new_select: ttk.Button = ttk.Button(mode_2_frame, text="Select", style="Small.TButton", command=lambda: on_mode_selected(2))
+    if is_windows:
+        new_select: ttk.Button = ttk.Button(mode_2_frame, text="Select", style="Small.TButton", command=lambda: on_mode_selected(2))
+    else:
+        new_select = CTkButton(
+            mode_2_frame, 
+            text="Select", 
+            fg_color="#ffffff", 
+            hover_color="#3c73e6", 
+            text_color="black", 
+            width=80,
+            font=(default_font, 10),
+            border_width=1,
+            command=lambda: on_mode_selected(2)
+        )
     bind_all_children(mode_2_frame, {"<ButtonRelease-1>": lambda event: on_mode_selected(),
                                      "<Enter>"          : lambda event: event.widget.config(cursor="hand2"),
                                      "<Leave>"          : lambda event: event.widget.config(cursor="")
@@ -128,14 +221,29 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
 
     def open_chrome_window():
         global driver, wait
-        insert_into_text_widget(startup_logs, "loading...\nplease do not touch the mouse")
+
+        # open_chrome_window runs inside a background thread (see
+        # start_setup_thread below). Tkinter/CTk is not thread-safe -
+        # touching widgets from any thread other than the main one is
+        # tolerated inconsistently on Windows but reliably crashes on
+        # macOS. `log(...)` marshals each GUI update back onto the main
+        # thread via root.after so this function can safely run in the
+        # background while Selenium waits on the page.
+        def log(text):
+            run_on_main_thread(lambda: insert_into_text_widget(startup_logs, text))
+
+        def bring_to_front():
+            run_on_main_thread(lambda: raise_above_all(root))
+
+        log("loading...\nplease do not touch the mouse")
 
         driver = webdriver.Chrome()
 
-        insert_into_text_widget(startup_logs, "Opened window")
+        log("Opened window")
 
         if debug:
-            driver.get("file:///C:/Users/DylanGrant/OneDrive - Brisbane Catholic Education/Documents/Projects/Python Projects/OliverWeeder!/oliver_mock.html?panel=return")
+            mock_path = os.path.join(SCRIPT_DIRECTORY, "oliver_mock.html")
+            driver.get(Path(mock_path).as_uri())
         else:
             driver.get("https://librarya.bne.catholic.edu.au/oliver/circulation/circulationDesk/dialog.do?_open=1")
 
@@ -145,27 +253,28 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
             global return_window, weed_window, barcode_input, weed_input, weed_confirm
             if debug:
                 # Skip SSO/login for debug
-                insert_into_text_widget(startup_logs, "DEBUG: skipping login")
+                log("DEBUG: skipping login")
             if not debug:
                 wait.until(EC.presence_of_element_located((By.NAME, "corporationAlias")))
                 dropdown = Select(driver.find_element(By.NAME, "corporationAlias"))
                 dropdown.select_by_value("SCBO") 
                 submit_button = driver.find_element(By.XPATH, "//button[text()='GO']")
                 submit_button.click()
-                insert_into_text_widget(startup_logs, "Navigated to SSO")
+                log("Navigated to SSO")
 
-            with keyboard_controller.pressed(keyboard.Key.cmd):   # Windows key
-                keyboard_controller.press(keyboard.Key.left)
-                keyboard_controller.release(keyboard.Key.left)
+            if is_windows:
+                with keyboard_controller.pressed(keyboard.Key.cmd):   # Windows key
+                    keyboard_controller.press(keyboard.Key.left)
+                    keyboard_controller.release(keyboard.Key.left)
 
-            sleep(0.5)
+                sleep(0.5)
 
-            keyboard_controller.press(keyboard.Key.esc)
-            keyboard_controller.release(keyboard.Key.esc)
+                keyboard_controller.press(keyboard.Key.esc)
+                keyboard_controller.release(keyboard.Key.esc)
 
-            sleep(0.2)
-            insert_into_text_widget(startup_logs, "Moved window to the left")
-            raise_above_all(root)
+                sleep(0.2)
+                log("Moved window to the left")
+            bring_to_front()
 
             if not debug:
                 driver.refresh()
@@ -173,7 +282,7 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
                 #click brisbane catholic education
                 bce_button = wait.until(EC.element_to_be_clickable((By.XPATH, '//*[@id="logonForm"]/div[1]/div[1]/a')))
                 bce_button.click()
-                insert_into_text_widget(startup_logs, "Please sign in")
+                log("Please sign in")
 
             #wait until return serach bar is found
             barcode_input = wait.until(EC.presence_of_element_located((By.ID, "circDeskUserText")))
@@ -182,7 +291,7 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
             return_window = driver.current_window_handle
 
             barcode_input = wait.until(EC.presence_of_element_located((By.ID, "circDeskUserText")))
-            insert_into_text_widget(startup_logs, "Return menu found")
+            log("Return menu found")
             
             if not debug:
                 #open management window
@@ -197,13 +306,14 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
                     weed_window = window_handle
                     break
             driver.switch_to.window(weed_window)
-            insert_into_text_widget(startup_logs, "New window opened")
+            log("New window opened")
 
-            with keyboard_controller.pressed(keyboard.Key.cmd):   # Windows key
-                keyboard_controller.press(keyboard.Key.right)
-                keyboard_controller.release(keyboard.Key.right)
-            insert_into_text_widget(startup_logs, "Moved window to the right")
-            raise_above_all(root)
+            if is_windows:
+                with keyboard_controller.pressed(keyboard.Key.cmd):   # Windows key
+                    keyboard_controller.press(keyboard.Key.right)
+                    keyboard_controller.release(keyboard.Key.right)
+                log("Moved window to the right")
+            bring_to_front()
 
             if not debug:
                 #open cataloguing drop down
@@ -218,9 +328,9 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
             
             #wait until weed confirm is found
             weed_confirm = wait.until(EC.presence_of_element_located((By.NAME, "inputButton_barcodes")))
-            insert_into_text_widget(startup_logs, "weed menu found")
+            log("weed menu found")
 
-            do_clear_frame(frame_Window, on_finish=lambda: run_classic_mode(root, frame_Window) if mode_number == 1 else run_upload_mode(root, frame_Window))
+            run_on_main_thread(lambda: do_clear_frame(frame_Window, on_finish=lambda: run_classic_mode(root, frame_Window) if mode_number == 1 else run_upload_mode(root, frame_Window)))
         except (selenium.common.exceptions.NoSuchWindowException, selenium.common.exceptions.InvalidSessionIdException, selenium.common.exceptions.WebDriverException):
             pass
 
@@ -239,11 +349,24 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
         start.place_forget()
         startup_logs.place(relx=0.5, rely=0.425, anchor="n")
         start_setup_thread()
-
-    start: ttk.Button = ttk.Button(frame_Window, text="Start", style="Small.TButton", command=lambda: on_start())
+    
+    if is_windows:
+        start: ttk.Button = ttk.Button(frame_Window, text="Start", style="Small.TButton", command=lambda: on_start())
+    else:
+        start = CTkButton(
+            frame_Window, 
+            text="Start", 
+            fg_color="#ffffff", 
+            hover_color="#3c73e6", 
+            text_color="black", 
+            width=70,
+            font=(default_font, 10),
+            border_width=1,
+            command=lambda: on_start()
+        )
     start.place(relx=0.5, rely=0.5, anchor=CENTER)
 
-    startup_logs: ScrolledText = ScrolledText(frame_Window, width=50, height=14)
+    startup_logs: ScrolledText = ScrolledText(frame_Window, width=50, height=14, background = "#FFFFFF")
 
 def run_classic_mode(root: Tk, frame_Window: Frame) -> None:
     raise_above_all(root)
@@ -252,54 +375,102 @@ def run_classic_mode(root: Tk, frame_Window: Frame) -> None:
         do_clear_frame(frame_Window)
         run_upload_mode(root, frame_Window)
 
-    switch_mode: Button = ttk.Button(frame_Window, text="Upload Mode", command=switch_to_upload, style="Small.TButton")
+    if is_windows:
+        switch_mode: Button = ttk.Button(frame_Window, text="Upload Mode", command=switch_to_upload, style="Small.TButton")
+    else:
+        switch_mode = CTkButton(
+            frame_Window, 
+            text="Upload Mode", 
+            fg_color="#ffffff", 
+            hover_color="#3c73e6", 
+            text_color="black", 
+            width=90,
+            font=(default_font, 12),
+            border_width=1,
+            command=switch_to_upload
+        )
     switch_mode.place(relx=0.8, rely=0.025)
 
-    current_keybind = "F2"
+    current_keybind = ["f2"]
     listener = None
 
-    title: Label = Label(frame_Window, text = "Begin weeding", font=(default_font, 18, "bold"))
+    title: Label = Label(frame_Window, text="Begin weeding", font=(default_font, 18, "bold"))
     title.place(relx=0.5, rely=0.02, anchor=CENTER)
 
-    instructions: Label = Label(frame_Window, text = f"Highlight an oliver number\nand hit '{current_keybind.upper()}' to return and weed it", font=(default_font, 12))
+    instructions: Label = Label(frame_Window, text=f"Highlight an oliver number\nand hit '{current_keybind[0].upper()}' to return and weed it", font=(default_font, 12))
     instructions.place(relx=0.5, rely=0.12, anchor=CENTER)
 
-    def start_key_listener():
-        nonlocal listener
-        if listener:
-            listener.stop()
+    def on_key_press(key_name):
+        if key_name == current_keybind[0]:
+            if is_windows:
+                control_or_command = keyboard.Key.ctrl
+            else:
+                control_or_command = keyboard.Key.cmd
+            with keyboard_controller.pressed(control_or_command):
+                keyboard_controller.press("c")
+                keyboard_controller.release("c")
 
-        def on_press(key):
+            # Give the OS a moment to actually populate the clipboard after
+            # the simulated copy before reading it back - without this the
+            # paste below can intermittently grab stale/empty content,
+            # especially on macOS where clipboard propagation isn't instant.
+            sleep(0.15)
+
+            driver.switch_to.window(return_window)
+
+            oliver_number = pyperclip.paste()
+            if not oliver_number or (
+                oliver_number[0].lower() != "e"
+                and oliver_number[0].lower() != "a"
+                and oliver_number[0:2].lower() != "pw"
+                and oliver_number[0].lower() != "r"
+            ):
+                # This callback runs on a background thread (pynput's own
+                # thread on Windows, MacKeyListener's AppKit thread on
+                # macOS) - calling messagebox directly from here is a
+                # cross-thread Tk call, which is what crashes the app on
+                # macOS. Marshal it back to the main thread instead.
+                run_on_main_thread(lambda: messagebox.showerror("Error", "Clipboard is empty or does not look like an oliver number"))
+                return
+            barcode_input.send_keys(oliver_number)
+            barcode_input.send_keys(u'\ue007')
+
+            wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "td.circDeskRecordLink div.circDesk")))
+            return_info_element = driver.find_element(By.CSS_SELECTOR, "td.circDeskRecordLink div.circDesk")
+            log_text = f"{oliver_number}: {return_info_element.text}"
+            run_on_main_thread(lambda t=log_text: insert_log(t, pady=(3, 3)))
+
+            driver.switch_to.window(weed_window)
+            weed_input = wait.until(EC.element_to_be_clickable((By.ID, "weedItemForm_barcodes")))
+            weed_input.clear()
+            weed_input.send_keys(oliver_number)
+            weed_confirm = wait.until(EC.element_to_be_clickable((By.NAME, "inputButton_barcodes")))
+            weed_confirm.click()
+
+    def safe_on_key_press(key_name):
+        try:
+            on_key_press(key_name)
+        except Exception as e:
+            run_on_main_thread(lambda: messagebox.showerror("Error", f"Something went wrong while weeding: {e}"))
+
+    if is_windows:
+        def on_press_windows(key):
             try:
                 key_name = key.char.lower() if key.char else None
             except AttributeError:
                 key_name = str(key).replace("Key.", "")
+            if key_name:
+                safe_on_key_press(key_name)
 
-            if key_name == current_keybind.lower():
-                with keyboard_controller.pressed(keyboard.Key.ctrl):
-                    keyboard_controller.press("c")
-                    keyboard_controller.release("c")
-                driver.switch_to.window(return_window)
+        listener = keyboard.Listener(on_press=on_press_windows)
+        listener.daemon = True
+        listener.start()
+    else:
+        def on_listener_error(message):
+            run_on_main_thread(lambda: messagebox.showerror("Keyboard Permission Needed", message))
 
-                oliver_number = pyperclip.paste()
-                if oliver_number[0].lower() != "e" and oliver_number[0].lower() != "a" and oliver_number[0:2].lower() != "pw" and oliver_number[0].lower() != "r":
-                    messagebox.showerror("Error", "Clipboard does not start with E or is not an oliver number")
-                barcode_input.send_keys(oliver_number)
-                barcode_input.send_keys(u'\ue007') #\ue007 = enter
-
-                wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "td.circDeskRecordLink div.circDesk")))
-                return_info_element = driver.find_element(By.CSS_SELECTOR, "td.circDeskRecordLink div.circDesk")
-                insert_log(f"{oliver_number}: {return_info_element.text}", pady=(3,3))
-
-                driver.switch_to.window(weed_window)
-                weed_input = wait.until(EC.element_to_be_clickable((By.ID, "weedItemForm_barcodes")))
-                weed_input.clear()
-                weed_input.send_keys(oliver_number)
-                weed_confirm = wait.until(EC.element_to_be_clickable((By.NAME, "inputButton_barcodes")))
-                weed_confirm.click()
-
-        listener = keyboard.Listener(on_press=on_press)
-        listener.start()  # non-blocking
+        listener = MacKeyListener(safe_on_key_press, on_error_callback=on_listener_error)
+        listener.start()
 
     def on_closing():
         nonlocal listener
@@ -307,36 +478,48 @@ def run_classic_mode(root: Tk, frame_Window: Frame) -> None:
             listener.stop()
         root.destroy()
 
-    # Bind the window close button (X) to our cleanup function
     root.protocol("WM_DELETE_WINDOW", on_closing)
 
-    def change_keybind(root):    
-        # Create popup window
+    def change_keybind(root):
         popup_change_keybind = Toplevel(root)
-        raise_above_all(popup_change_keybind, False, True)
+        raise_above_all(root, False, False)
+        raise_above_all(popup_change_keybind, True, True)
         popup_change_keybind.title("Set Keybind")
-        popup_dimensions = {"x": 250, "y":100}
+        popup_dimensions = {"x": 250, "y": 100}
         update_window_size(popup_change_keybind, popup_dimensions["x"], popup_dimensions["y"], centered=True)
-        popup_change_keybind.grab_set()  # Make it modal
+        popup_change_keybind.grab_set()
 
         prompt = Label(popup_change_keybind, text="Press any key...")
         prompt.pack(expand=True)
 
         def on_key(event):
-            nonlocal current_keybind
-            current_keybind = event.keysym.lower()
-            print(f"New keybind set: {current_keybind}")       # Return the key to your main app
-            instructions.config(text=f"Highlight an oliver number\nand hit '{current_keybind.upper()}' to return and weed it")
-            status.config(text=f"Waiting for '{current_keybind.upper()}' press")
-            popup_change_keybind.destroy()     # Close popup
-            start_key_listener()
+            current_keybind[0] = event.keysym.lower()
+            instructions.config(text=f"Highlight an oliver number\nand hit '{current_keybind[0].upper()}' to return and weed it")
+            status.config(text=f"Waiting for '{current_keybind[0].upper()}' press")
+            popup_change_keybind.destroy()
+            if is_always_on_top.get() == 1:
+                raise_above_all(root, False, True)
 
         popup_change_keybind.bind("<Key>", on_key)
         popup_change_keybind.focus_set()
 
-    change_keybind_button: ttk.Button = ttk.Button(frame_Window, text="Change keybind", style="Small.TButton", command=lambda: change_keybind(root))
+    if is_windows:
+        change_keybind_button: ttk.Button = ttk.Button(frame_Window, text="Change keybind", style="Small.TButton", command=lambda: change_keybind(root))
+    else:
+        change_keybind_button = CTkButton(
+            frame_Window, 
+            text="Change Keybind", 
+            fg_color="#ffffff", 
+            hover_color="#3c73e6", 
+            text_color="black", 
+            width=280,
+            font=(default_font, 10),
+            border_width=1,
+            command=lambda: change_keybind(root)
+        )
     change_keybind_button.place(relx=0.5, rely=0.22, anchor=CENTER)
-    status: Label = Label(frame_Window, text=f"Waiting for '{current_keybind.upper()}' press", font=(default_font, 10))
+
+    status: Label = Label(frame_Window, text=f"Waiting for '{current_keybind[0].upper()}' press", font=(default_font, 10))
     status.place(relx=0.5, rely=0.275, anchor=CENTER)
 
     def on_toggle_always_on_top():
@@ -346,7 +529,7 @@ def run_classic_mode(root: Tk, frame_Window: Frame) -> None:
             raise_above_all(root, focus=False, keep_above=False)
 
     is_always_on_top = IntVar(value=0)
-    option_always_on_top: ttk.Checkbutton = ttk.Checkbutton(frame_Window, text="Always on top?", takefocus=0, variable=is_always_on_top, command=on_toggle_always_on_top)
+    option_always_on_top: ttk.Checkbutton = ttk.Checkbutton(frame_Window, text="Always on top?", takefocus=0, variable=is_always_on_top, command=on_toggle_always_on_top, style="Custom.TCheckbutton")
     option_always_on_top.place(relx=0.5, rely=0.33, anchor=CENTER)
 
     log_border_frame: CTkFrame = CTkFrame(frame_Window, height=250, width=450, border_width=2, corner_radius=10, fg_color="#e0e0e0", border_color="#000000")
@@ -357,8 +540,6 @@ def run_classic_mode(root: Tk, frame_Window: Frame) -> None:
     def insert_log(text: str = "", pady: int | tuple[int] = 5):
         CTkLabel(log_frame, text=text).pack(pady=pady)
 
-    start_key_listener()
-
 def run_upload_mode(root: Tk, frame_Window: Frame) -> None:
     raise_above_all(root)
 
@@ -366,7 +547,20 @@ def run_upload_mode(root: Tk, frame_Window: Frame) -> None:
         do_clear_frame(frame_Window)
         run_classic_mode(root, frame_Window)
 
-    switch_mode: Button = ttk.Button(frame_Window, text="Classic Mode", command=switch_to_classic, style="Small.TButton")
+    if is_windows:
+        switch_mode: Button = ttk.Button(frame_Window, text="Classic Mode", command=switch_to_classic, style="Small.TButton")
+    else:
+        switch_mode = CTkButton(
+            frame_Window, 
+            text="Classic Mode", 
+            fg_color="#ffffff", 
+            hover_color="#3c73e6", 
+            text_color="black", 
+            width=90,
+            font=(default_font, 10),
+            border_width=1,
+            command=switch_to_classic
+        )
     switch_mode.place(relx=0.8, rely=0.025)
 
     title: Label = Label(frame_Window, text = "Begin weeding", font=(default_font, 18, "bold"))
@@ -381,7 +575,10 @@ def run_upload_mode(root: Tk, frame_Window: Frame) -> None:
         nonlocal oliver_numbers
         # Create popup window
         popup_configure_formatting = Toplevel(root)
-        raise_above_all(popup_configure_formatting, False, True)
+        if is_always_on_top.get() == 1:
+            raise_above_all(popup_configure_formatting, focus=True, keep_above=True)
+        else:
+            raise_above_all(popup_configure_formatting, False, True)
         popup_configure_formatting.title("Configure Formatting")
         popup_dimensions = {"x": 400, "y":300}
         update_window_size(popup_configure_formatting, popup_dimensions["x"], popup_dimensions["y"], centered=True)
@@ -488,7 +685,20 @@ def run_upload_mode(root: Tk, frame_Window: Frame) -> None:
             popup_configure_formatting.destroy()
             weed_oliver_numbers()
 
-        done: ttk.Button = ttk.Button(popup_configure_formatting, text="Done", command=on_closing, style="Small.TButton")
+        if is_windows:
+            done: ttk.Button = ttk.Button(popup_configure_formatting, text="Done", command=on_closing, style="Small.TButton")
+        else:
+            done = CTkButton(
+                popup_configure_formatting, 
+                text="Done", 
+                fg_color="#ffffff", 
+                hover_color="#3c73e6", 
+                text_color="black", 
+                width=80,
+                font=(default_font, 10),
+                border_width=1,
+                command=on_closing
+            )
         done.place(relx=0.5, rely=0.85, anchor=CENTER)
 
 
@@ -497,14 +707,40 @@ def run_upload_mode(root: Tk, frame_Window: Frame) -> None:
         if file_path:
             configure_file_formatting(root, file_path)
 
-    upload_file_button: ttk.Button = ttk.Button(frame_Window, text = "Upload File", style="Small.TButton", command=lambda: upload_file_prompt())
+    if is_windows:
+        upload_file_button: ttk.Button = ttk.Button(frame_Window, text = "Upload File", style="Small.TButton", command=lambda: upload_file_prompt())
+    else:
+        upload_file_button = CTkButton(
+            frame_Window, 
+            text="Upload File", 
+            fg_color="#ffffff", 
+            hover_color="#3c73e6", 
+            text_color="black", 
+            width=100,
+            font=(default_font, 10),
+            border_width=1,
+            command=lambda: upload_file_prompt()
+        )
     upload_file_button.place(relx=0.5, rely=0.20, anchor=CENTER)
 
 
     def upload_clipboard():
         configure_file_formatting(root, file_path=None, clipboard=True)
 
-    upload_clipboard_button: ttk.Button = ttk.Button(frame_Window, text = "Upload Clipboard", style="Small.TButton", command=lambda: upload_clipboard())
+    if is_windows:
+        upload_clipboard_button: ttk.Button = ttk.Button(frame_Window, text = "Upload Clipboard", style="Small.TButton", command=lambda: upload_clipboard())
+    else:
+        upload_clipboard_button = CTkButton(
+            frame_Window, 
+            text="Upload Clipboard", 
+            fg_color="#ffffff", 
+            hover_color="#3c73e6", 
+            text_color="black", 
+            width=120,
+            font=(default_font, 10),
+            border_width=1,
+            command=lambda: upload_clipboard()
+        )
     upload_clipboard_button.place(relx=0.5, rely=0.27, anchor=CENTER)
 
 
@@ -515,7 +751,7 @@ def run_upload_mode(root: Tk, frame_Window: Frame) -> None:
             raise_above_all(root, focus=False, keep_above=False)
 
     is_always_on_top = IntVar(value=0)
-    option_always_on_top: ttk.Checkbutton = ttk.Checkbutton(frame_Window, text="Always on top?", takefocus=0, variable=is_always_on_top, command=on_toggle_always_on_top)
+    option_always_on_top: ttk.Checkbutton = ttk.Checkbutton(frame_Window, text="Always on top?", takefocus=0, variable=is_always_on_top, command=on_toggle_always_on_top, style="Custom.TCheckbutton")
     option_always_on_top.place(relx=0.5, rely=0.34, anchor=CENTER)
 
 
@@ -532,7 +768,7 @@ def run_upload_mode(root: Tk, frame_Window: Frame) -> None:
 
     def weed_oliver_numbers():
         for oliver_number in oliver_numbers:
-            if oliver_number[0].lower() != "e" and oliver_number[0].lower() != "a" and oliver_number[0:2].lower() != "pw" and oliver_number[0].lower() != "r":
+            if not oliver_number or (oliver_number[0].lower() != "e" and oliver_number[0].lower() != "a" and oliver_number[0:2].lower() != "pw" and oliver_number[0].lower() != "r"):
                 insert_log(f"Error: \"{oliver_number}\" does not seem to be an oliver number",  pady=(3,3))
                 continue
             driver.switch_to.window(return_window)
