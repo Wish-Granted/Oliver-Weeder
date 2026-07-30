@@ -60,7 +60,7 @@ def _poll_gui_queue(root: Tk) -> None:
 
 # Set to False before shipping a release build - True points the app at
 # oliver_mock.html instead of the real Oliver site.
-debug = True
+debug = False
 
 SCRIPT_DIRECTORY: str = os.path.dirname(os.path.abspath(__file__))
 default_font: str = "Bahnschrift"
@@ -250,7 +250,7 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
         wait = WebDriverWait(driver, 99999)
 
         try:
-            global return_window, weed_window, barcode_input, weed_input, weed_confirm
+            global return_window, weed_window, barcode_input, weed_input
             if debug:
                 # Skip SSO/login for debug
                 log("DEBUG: skipping login")
@@ -325,9 +325,7 @@ def run_set_up(root: Tk, frame_Window: Frame, mode_number: int) -> None:
 
             #wait until weed input is found
             weed_input = wait.until(EC.presence_of_element_located((By.ID, "weedItemForm_barcodes")))
-            
-            #wait until weed confirm is found
-            weed_confirm = wait.until(EC.presence_of_element_located((By.NAME, "inputButton_barcodes")))
+
             log("weed menu found")
 
             run_on_main_thread(lambda: do_clear_frame(frame_Window, on_finish=lambda: run_classic_mode(root, frame_Window) if mode_number == 1 else run_upload_mode(root, frame_Window)))
@@ -442,10 +440,7 @@ def run_classic_mode(root: Tk, frame_Window: Frame) -> None:
 
             driver.switch_to.window(weed_window)
             weed_input = wait.until(EC.element_to_be_clickable((By.ID, "weedItemForm_barcodes")))
-            weed_input.clear()
-            weed_input.send_keys(oliver_number)
-            weed_confirm = wait.until(EC.element_to_be_clickable((By.NAME, "inputButton_barcodes")))
-            weed_confirm.click()
+            weed_input.send_keys(oliver_number+"\n")
 
     def safe_on_key_press(key_name):
         try:
@@ -782,10 +777,7 @@ def run_upload_mode(root: Tk, frame_Window: Frame) -> None:
 
             driver.switch_to.window(weed_window)
             weed_input = wait.until(EC.element_to_be_clickable((By.ID, "weedItemForm_barcodes")))
-            weed_input.clear()
-            weed_input.send_keys(oliver_number)
-            weed_confirm = wait.until(EC.element_to_be_clickable((By.NAME, "inputButton_barcodes")))
-            weed_confirm.click()
+            weed_input.send_keys(oliver_number+"\n")
 
 def main() -> None:
     run_main_menu()
