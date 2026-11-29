@@ -1,0 +1,43 @@
+from PySide6.QtWidgets import QWidget, QProgressBar, QVBoxLayout, QHBoxLayout
+from PySide6.QtWebEngineWidgets import QWebEngineView
+
+from WidgetConstructor import construct_button
+
+class WebPanel(QWidget):
+    def __init__(self, default_page="https://google.com", default_page_name = ""):
+        super().__init__()
+        
+
+        self.browser = QWebEngineView()
+        self.browser.setUrl(default_page)
+
+        
+        self.toolbar = QHBoxLayout()
+        
+        self.return_to_default_page = construct_button(
+            text = f"Return to {default_page_name if default_page_name else "default"}", 
+            command = lambda: self.browser.setUrl(default_page),
+            tooltip = "Reload"
+        )
+        self.back = construct_button("◀", self.browser.back, "Back")
+        self.forward = construct_button("▶", self.browser.forward, "Forward")
+        self.reload = construct_button("⟳", self.browser.reload, "Reload")
+        
+        self.toolbar.addWidget(self.back)
+        self.toolbar.addWidget(self.forward)
+        self.toolbar.addStretch()
+        self.toolbar.addWidget(self.return_to_default_page)
+        self.toolbar.addStretch()
+        self.toolbar.addWidget(self.reload)
+
+        
+        self.progress = QProgressBar()
+        self.progress.setFixedHeight(3)
+        self.progress.setTextVisible(False)
+        self.browser.loadProgress.connect(self.progress.setValue)
+        self.browser.loadFinished.connect(lambda _: self.progress.setValue(0))
+
+        main_vertical_layout = QVBoxLayout(self)
+        main_vertical_layout.addLayout(self.toolbar)
+        main_vertical_layout.addWidget(self.progress)
+        main_vertical_layout.addWidget(self.browser)
