@@ -1,5 +1,7 @@
 from PySide6.QtWidgets import QWidget, QProgressBar, QVBoxLayout, QHBoxLayout
 from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEnginePage
+from PySide6.QtCore import QUrl
 
 from WidgetConstructor import construct_button
 
@@ -8,9 +10,16 @@ class WebPanel(QWidget):
         super().__init__()
         
 
-        self.browser = QWebEngineView()
-        self.browser.setUrl(default_page)
-
+        self.profile = QWebEngineProfile("DefaultProfile", self)
+        self.profile.setPersistentStoragePath("./browser_data")
+        self.profile.setCachePath("./browser_cache") 
+        self.profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.ForcePersistentCookies)
+        
+        self.view = QWebEngineView()
+        self.browser = QWebEnginePage(self.profile, self.view)
+        self.view.setPage(self.browser)
+        self.browser.setUrl(QUrl(default_page))
+        
         
         self.toolbar = QHBoxLayout()
         
