@@ -16,5 +16,24 @@
         }
     }
 
+    const isVisible = (element) => {
+        if (element.checkVisibility({contentVisibilityAuto: true, visibilityProperty: true,}) == false) {
+            return false;
+        }
+
+        const elementRectangle = element.getBoundingClientRect()
+        if (elementRectangle.width === 0 || elementRectangle.height === 0) return false;
+
+        return true;
+    }
+
+    const isClickable = (element) => {
+        if (!isVisible(element)) return false;
+
+        if (element.disabled || element.matches(':disabled')) return false;
+        
+        return true;
+    }
+
     window.AutomatedWebPanel = { find, };
 })
