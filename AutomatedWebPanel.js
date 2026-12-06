@@ -69,5 +69,39 @@
         return element ? element.innerText : null;
     }
 
-    window.AutomatedWebPanel = { find, };
+
+    const results = {};
+
+    const wait = (token, by, value, mode = 'presence', timeoutMs = 0) => {
+        const checks = {
+            presence: element => !!element,
+            visible: element => !!element && isVisible(element),
+            clickable: element => !!element && isClickable(element),
+            absent: element => !element,
+        };
+        const check = checks[mode];
+        if (!check) { results[token] = 'error: bad mode'; return; }
+        const start = Date.now();
+        results[token] = 'pending'
+        const timer = setInterval(() => {
+            try {
+                if (check(find(by, value))) {
+                    clearInterval(timer);
+                    results[token] = 'done';
+                } else if (timeoutMs && Date.now() - start > timeoutMs) {
+                    clearInterval(timer);
+                    results[token] = 'timeout';
+                }
+            } catch (e) {
+                clearInterval(timer)
+                results[token] = `error: ${e.message}`
+            }
+        }, 50);
+    };
+
+    const poll = (token) => { return results[token] ?? 'unknown' };
+
+    const clear = (token) => { delete results[token] };
+
+    window.AutomatedWebPanel = {find, click, setValue, selectByValue, getText, wait, poll, clear};
 })
