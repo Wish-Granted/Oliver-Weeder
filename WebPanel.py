@@ -28,9 +28,9 @@ class WebPanel(QWidget):
             command = lambda: self.browser.setUrl(default_page),
             tooltip = "Reload"
         )
-        self.back = construct_button("◀", self.back, "Back")
-        self.forward = construct_button("▶", self.forward, "Forward")
-        self.reload = construct_button("⟳", self.reload, "Reload")
+        self.back_button = construct_button("◀", self.back, "Back")
+        self.forward_button = construct_button("▶", self.forward, "Forward")
+        self.reload_button = construct_button("⟳", self.reload, "Reload")
         
         self.toolbar.addWidget(self.back)
         self.toolbar.addWidget(self.forward)
