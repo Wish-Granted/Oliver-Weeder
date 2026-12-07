@@ -28,9 +28,9 @@ class WebPanel(QWidget):
             command = lambda: self.browser.setUrl(default_page),
             tooltip = "Reload"
         )
-        self.back = construct_button("◀", self.browser.back, "Back")
-        self.forward = construct_button("▶", self.browser.forward, "Forward")
-        self.reload = construct_button("⟳", self.browser.reload, "Reload")
+        self.back = construct_button("◀", self.back, "Back")
+        self.forward = construct_button("▶", self.forward, "Forward")
+        self.reload = construct_button("⟳", self.reload, "Reload")
         
         self.toolbar.addWidget(self.back)
         self.toolbar.addWidget(self.forward)
@@ -50,3 +50,14 @@ class WebPanel(QWidget):
         main_vertical_layout.addLayout(self.toolbar)
         main_vertical_layout.addWidget(self.progress)
         main_vertical_layout.addWidget(self.browser)
+        
+    def back(self):
+        if self.browser.history().canGoBack():
+            self.browser.history().back()
+            
+    def forward(self):
+        if self.browser.history().canGoBack():
+            self.browser.history().forward()
+            
+    def reload(self):
+        self.browser.triggerAction(QWebEnginePage.WebAction.Reload)
