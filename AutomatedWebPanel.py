@@ -30,7 +30,7 @@ class AutomatedWebPanel(WebPanel):
         script = QWebEngineScript()
         script.setName("AutomatedWebPanel")
         script.setSourceCode(Path("AutomatedWebPanel.js").read_text(encoding="utf-8"))
-        script.injectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
+        script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
         script.setWorldId(self.WORLD)
         script.setRunsOnSubFrames(False)
         self.browser.scripts().insert(script)
