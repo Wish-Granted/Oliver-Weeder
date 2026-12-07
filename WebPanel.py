@@ -23,21 +23,22 @@ class WebPanel(QWidget):
         
         self.toolbar = QHBoxLayout()
         
+        return_to_default_label = {default_page_name if default_page_name else 'default'}
         self.return_to_default_page = construct_button(
-            text = f"Return to {default_page_name if default_page_name else "default"}", 
-            command = lambda: self.browser.setUrl(default_page),
-            tooltip = "Reload"
+            text = f"Return to {return_to_default_label}", 
+            command = lambda: self.browser.setUrl(QUrl(default_page)),
+            tooltip = f"Return to {return_to_default_label}"
         )
         self.back_button = construct_button("◀", self.back, "Back")
         self.forward_button = construct_button("▶", self.forward, "Forward")
         self.reload_button = construct_button("⟳", self.reload, "Reload")
         
-        self.toolbar.addWidget(self.back)
-        self.toolbar.addWidget(self.forward)
+        self.toolbar.addWidget(self.back_button)
+        self.toolbar.addWidget(self.forward_button)
         self.toolbar.addStretch()
         self.toolbar.addWidget(self.return_to_default_page)
         self.toolbar.addStretch()
-        self.toolbar.addWidget(self.reload)
+        self.toolbar.addWidget(self.reload_button)
 
         
         self.progress = QProgressBar()
@@ -49,14 +50,14 @@ class WebPanel(QWidget):
         main_vertical_layout = QVBoxLayout(self)
         main_vertical_layout.addLayout(self.toolbar)
         main_vertical_layout.addWidget(self.progress)
-        main_vertical_layout.addWidget(self.browser)
+        main_vertical_layout.addWidget(self.view)
         
     def back(self):
         if self.browser.history().canGoBack():
             self.browser.history().back()
             
     def forward(self):
-        if self.browser.history().canGoBack():
+        if self.browser.history().canGoForward():
             self.browser.history().forward()
             
     def reload(self):
