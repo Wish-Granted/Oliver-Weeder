@@ -1,8 +1,10 @@
 from AutomatedWebPanel import AutomatedWebPanel
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QUrl, Signal
 
 class OliverLoginPanel(AutomatedWebPanel):
+    login_succeeded = Signal() 
+    
     OLIVER_ADMIN_URL = "https://librarya.bne.catholic.edu.au/oliver/welcome.do?_open=1"
     BCE_LOGIN_URL = "https://login.bne.catholic.edu.au/"
     BCE_2FA_URL = "https://primary.bne.catholic.edu.au/my.policy"
@@ -37,6 +39,7 @@ class OliverLoginPanel(AutomatedWebPanel):
         elif logged_in:
             print("loaded oliver admin page")
             print("login successful")
+            self.login_succeeded.emit()
     
     def select_scbo(self):
         self.select_by_value(self.BY_NAME, "corporationAlias", "SCBO", self.go_to_login) 
