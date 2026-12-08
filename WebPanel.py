@@ -23,7 +23,7 @@ class WebPanel(QWidget):
         
         self.toolbar = QHBoxLayout()
         
-        return_to_default_label = {default_page_name if default_page_name else 'default'}
+        return_to_default_label = default_page_name if default_page_name else 'default'
         self.return_to_default_page = construct_button(
             text = f"Return to {return_to_default_label}", 
             command = lambda: self.browser.setUrl(QUrl(default_page)),
