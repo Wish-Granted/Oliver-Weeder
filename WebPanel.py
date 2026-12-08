@@ -1,22 +1,18 @@
 from PySide6.QtWidgets import QWidget, QProgressBar, QVBoxLayout, QHBoxLayout
 from PySide6.QtWebEngineWidgets import QWebEngineView
-from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEnginePage
+from PySide6.QtWebEngineCore import QWebEnginePage
 from PySide6.QtCore import QUrl
 
 from WidgetConstructor import construct_button
+
+from BrowserProfile import get_profile
 
 class WebPanel(QWidget):
     def __init__(self, default_page="https://google.com", default_page_name = ""):
         super().__init__()
         
-
-        self.profile = QWebEngineProfile("DefaultProfile", self)
-        self.profile.setPersistentStoragePath("./browser_data")
-        self.profile.setCachePath("./browser_cache") 
-        self.profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.ForcePersistentCookies)
-        
         self.view = QWebEngineView()
-        self.browser = QWebEnginePage(self.profile, self.view)
+        self.browser = QWebEnginePage(get_profile(), self.view)
         self.view.setPage(self.browser)
         self.browser.setUrl(QUrl(default_page))
         
