@@ -1,9 +1,8 @@
-from PySide6.QtWidgets import QToolButton
+from PySide6.QtWidgets import QPushButton
     
-def construct_button(text, command, tooltip=None) -> QToolButton:
-    button = QToolButton()
+def construct_button(text, command, tooltip=None) -> QPushButton:
+    button = QPushButton()
     button.setText(text)
     button.setToolTip(tooltip)
-    button.setAutoRaise(True)
     button.clicked.connect(command)
     return button
