@@ -18,15 +18,34 @@ class CirculationDeskPanel(AutomatedWebPanel):
         self.type_and_enter(self.BY_ID, "circDeskUserText", f"{barcode}", callback)
         
     def get_last_returned_title(self, callback=None):
-        self.get_text(self.BY_XPATH, '//*[@id="returnsTable"]/tbody/tr[2]/td[2]/div', lambda text: print(f"Returned Item Title: {text}"))
+        self.get_text(self.BY_XPATH, '//*[@id="returnsTable"]/tbody/tr[2]/td[2]/div', callback)
         
     def get_last_returned_barcode(self, callback=None):
-        self.get_text(self.BY_XPATH, '//*[@id="returnsTable"]/tbody/tr[2]/td[3]/div', lambda text: print(f"Returned Item Barcode: {text}"))
+        self.get_text(self.BY_XPATH, '//*[@id="returnsTable"]/tbody/tr[2]/td[3]/div', callback)
         
     def get_last_returned_image_src(self, callback=None):
-        self.get_image_src(self.BY_XPATH, '//*[@id="returnsTable"]/tbody/tr[2]/td[1]/img', lambda src: print(f"Returned Item Image Src: {src}"))
+        self.get_image_src(self.BY_XPATH, '//*[@id="returnsTable"]/tbody/tr[2]/td[1]/img', callback)
         
-    def get_last_returned_information(self):
-        self.get_last_returned_title()
-        self.get_last_returned_barcode()
-        self.get_last_returned_image_src()
+    def get_last_returned_borrower(self, callback=None):
+        self.get_text(self.BY_XPATH, '//*[@id="returnsTable"]/tbody/tr[2]/td[5]/div', callback)
+        
+    def get_last_returned_information(self, callback):
+        results = {}
+
+        def get_borrower(borrower):
+            results["borrower"] = borrower
+            callback(results)
+
+        def get_image(src):
+            results["image_src"] = src
+            self.get_last_returned_borrower(get_borrower)
+
+        def get_barcode(barcode):
+            results["barcode"] = barcode
+            self.get_last_returned_image_src(get_image)
+
+        def get_title(title):
+            results["title"] = title
+            self.get_last_returned_barcode(get_barcode)
+
+        self.get_last_returned_title(get_title)
