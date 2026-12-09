@@ -109,10 +109,18 @@
         if ("value" in element) { // eg. input, textarea, select
             return element.value;
         }
-        
+
         return element.textContent;
     };
 
+    const getImageSrc = (by, value) => {
+        const element = find(by, value);
+        if (!element) return null;
+
+        if (element.tagName != "IMG") return null;
+
+        return element.src;
+    }
 
     const results = {};
     const timers = {};
@@ -162,5 +170,5 @@
         delete results[token];
     };
 
-    window.AutomatedWebPanel = { find, exists, click, setValue, pressEnter, typeAndEnter, selectByValue, getText, wait, poll, clear };
+    window.AutomatedWebPanel = { find, exists, click, setValue, pressEnter, typeAndEnter, selectByValue, getText, getImageSrc, wait, poll, clear };
 })();

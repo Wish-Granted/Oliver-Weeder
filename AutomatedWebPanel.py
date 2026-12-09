@@ -61,6 +61,9 @@ class AutomatedWebPanel(WebPanel):
     def get_text(self, by, value, callback=None):
         self.call("getText", by, value, callback=callback)
         
+    def get_image_src(self, by, value, callback=None):
+        self.call("getImageSrc", by, value, callback=callback)
+        
     def poll(self, token, callback=None):
         self.call("poll", token, callback=callback)
         
