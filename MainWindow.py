@@ -64,5 +64,6 @@ class MainWindow(QMainWindow):
         
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.listener.keybind = dialog.last_keystroke
+            print(f"Keybind changed to {self.listener.keybind}")
         
         self.listener.changing_keybind = False

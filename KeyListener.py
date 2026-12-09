@@ -74,7 +74,10 @@ class KeyListener(QObject):
                     name = key.name         # "f12", "enter", "space", ...
                 else:
                     name = f"vk_{getattr(key, 'vk', '?')}"
-                self.key_pressed.emit(name)
+                if self.changing_keybind:
+                    self.key_pressed.emit(name)
+                elif name == self.keybind:
+                    self.keybind_pressed.emit()
 
             self._listener = keyboard.Listener(on_press=on_press)
             self._listener.start()
