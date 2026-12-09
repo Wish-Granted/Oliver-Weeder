@@ -6,7 +6,7 @@ from KeyListener import KeyListener
 from WidgetConstructor import construct_button
 
 class EditKeybindDialog(QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, current_keybind=KeyListener.keybind):
         super().__init__(parent)
         
         self.last_keystroke = KeyListener.keybind
@@ -19,7 +19,7 @@ class EditKeybindDialog(QDialog):
         self.prompt = QLabel("Press any key...")
         self.prompt.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.key_label = QLabel(KeyListener.keybind or "None")
+        self.key_label = QLabel(current_keybind or "None")
         self.key_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         main_layout.addWidget(self.prompt)

@@ -58,7 +58,7 @@ class MainWindow(QMainWindow):
         
     def change_keybind(self):
         self.listener.changing_keybind = True
-        dialog = EditKeybindDialog(self)
+        dialog = EditKeybindDialog(self, self.listener.keybind)
         
         self.listener.key_pressed.connect(dialog.change_last_keystroke)
         
