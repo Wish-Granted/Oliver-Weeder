@@ -4,6 +4,8 @@ from OliverLoginPanel import OliverLoginPanel
 from CirculationDeskPanel import CirculationDeskPanel
 from WeedManagementPanel import WeedManagementPanel
 
+from WidgetConstructor import construct_button
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -20,12 +22,17 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self.central_widget)
         
     def on_login_succeeded(self):
-        self.v_layout.removeWidget(self.login_panel)
-        self.login_panel.deleteLater()
+        self.login_panel.hide() # hiding instead of deleting prevents the duplicate window popup
         
         self.h_layout = QHBoxLayout()
         
-        self.h_layout.addWidget(CirculationDeskPanel())
-        self.h_layout.addWidget(WeedManagementPanel())
+        circulation_desk = CirculationDeskPanel()
+        weed_management = WeedManagementPanel()
+        self.h_layout.addWidget(circulation_desk)
+        self.h_layout.addWidget(weed_management)
+        
+        self.v_layout.addWidget(construct_button("return e02468", lambda: circulation_desk.return_item("e02468", lambda ok: print(f"return success: {ok}")), "return e02468?!?!? pls work"))
+        self.v_layout.addWidget(construct_button("weed e02468", lambda: weed_management.append_weed_input_text("e02468", lambda ok: print(f"weed success: {ok}")), "weed e02468?!?!? pls work"))
+        self.v_layout.addWidget(construct_button("get text title", lambda: circulation_desk.get_last_returned_information()))
         
         self.v_layout.addLayout(self.h_layout)
