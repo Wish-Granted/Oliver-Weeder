@@ -97,14 +97,20 @@
         if (!(element instanceof HTMLSelectElement)) return false;
         element.value = optionValue;
         if (element.value !== optionValue) return false;    // option doesn't exist
-        element.dispatchEvent(new Event('input',  { bubbles: true }));
+        element.dispatchEvent(new Event('input', { bubbles: true }));
         element.dispatchEvent(new Event('change', { bubbles: true }));
         return true;
     };
 
     const getText = (by, value) => {
         const element = find(by, value);
-        return element ? element.innerText : null;
+        if (!element) return null;
+
+        if ("value" in element) { // eg. input, textarea, select
+            return element.value;
+        }
+        
+        return element.textContent;
     };
 
 
