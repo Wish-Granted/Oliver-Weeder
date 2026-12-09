@@ -12,7 +12,8 @@ class CirculationDeskPanel(AutomatedWebPanel):
         self.browser.loadFinished.connect(self.on_page_loaded)
 
     def on_page_loaded(self, ok):
-        self.click(self.BY_XPATH, '//*[@id="returnButton"]/button', lambda ok: self.return_ready.emit())
+        #add check for duplicate window warning
+        self.wait_for(self.BY_XPATH, '//*[@id="returnButton"]/button', lambda ok: self.click(self.BY_XPATH, '//*[@id="returnButton"]/button', lambda ok: self.return_ready.emit()), self.WAIT_FOR_ELEMENT_CLICKABLE)
         
     def return_item(self, barcode, callback=None):
         self.type_and_enter(self.BY_ID, "circDeskUserText", f"{barcode}", callback)
