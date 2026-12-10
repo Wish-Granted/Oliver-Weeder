@@ -34,31 +34,57 @@ class MainWindow(QMainWindow):
         col1 = QLabel("third1!")
         col1.setStyleSheet(f"border: 1px solid #333;")
         self.menu_thirds.addWidget(col1, 1)
+
         
-        self.middle_third = QVBoxLayout()
+        self.column2 = QVBoxLayout()
+        self.column2.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
         self.listener = KeyListener()
-        self.listener.keybind_pressed.connect(lambda: print("Keybind pressed!"))
+        self.listener.keybind_pressed.connect(self.weed_selected_text)
         self.listener.start()
 
-        self.third2label = QLabel("third2!")
+        self.weed_selected = QHBoxLayout()
+        self.weed_selected_prompt1 = QLabel("Highlight a barcode and press ")
+        self.change_weed_selected_keybind = construct_button(f"  {self.listener.keybind}  ", self.change_keybind, "Change keybind")
+        self.change_weed_selected_keybind.setStyleSheet("QPushButton { padding: 0px; margin: 0px; }")
+        self.weed_selected_prompt2 = QLabel(" to return and weed")
+        self.weed_selected.addWidget(self.weed_selected_prompt1)
+        self.weed_selected.addWidget(self.change_weed_selected_keybind)
+        self.weed_selected.addWidget(self.weed_selected_prompt2)
+        self.weed_selected.setSpacing(0)
+
+        self.weed_upload = QHBoxLayout()
+        self.weed_upload_prompt = QLabel("Weed a bunch of items at once:")
+        self.upload_file = construct_button(f"Upload file", self.do_weed_upload, "Change keybind")
+        self.weed_upload.addWidget(self.weed_upload_prompt)
+        self.weed_upload.addWidget(self.upload_file)
 
         self.manual_barcode_input = QHBoxLayout()
         self.barcode_input = QLineEdit()
+        self.barcode_input.setPlaceholderText("Enter a barcode manually")
         self.confirm_manual_weed = construct_button("Enter", lambda: self.return_and_weed_item(self.barcode_input.text(), lambda results: print(results)), "Return and weed inputted barcode")
         self.manual_barcode_input.addWidget(self.barcode_input)
         self.manual_barcode_input.addWidget(self.confirm_manual_weed)
+
+        self.column2.addStretch(2)
+        self.column2.addLayout(self.weed_selected, 1)
+        self.column2.setAlignment(self.weed_selected, Qt.AlignmentFlag.AlignHCenter)
+        self.column2.addStretch(1)
+        self.column2.addLayout(self.weed_upload, 1)
+        self.column2.setAlignment(self.weed_upload, Qt.AlignmentFlag.AlignHCenter)
+        self.column2.addStretch(1)
+        self.column2.addLayout(self.manual_barcode_input, 1)
+        self.column2.setAlignment(self.weed_upload, Qt.AlignmentFlag.AlignHCenter)
+        self.column2.addStretch(2)
         
-        self.middle_third.addWidget(self.third2label)
-        self.middle_third.addLayout(self.manual_barcode_input)
-        self.menu_thirds.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.menu_thirds.addLayout(self.column2, 1)
+
         
-        self.menu_thirds.addLayout(self.middle_third, 1)
-        #construct_button("change keybind", self.change_keybind, "pls work!"), 1
         col3 = QLabel("third3!")
         col3.setStyleSheet(f"border: 1px solid #333;")
         self.menu_thirds.addWidget(col3, 1)
         
-        self.main_vertical_layout.addLayout(self.menu_thirds)
+        self.main_vertical_layout.addLayout(self.menu_thirds, 1)
         
         self.web_panels = QHBoxLayout()
         
@@ -67,12 +93,7 @@ class MainWindow(QMainWindow):
         self.web_panels.addWidget(self.circulation_desk)
         self.web_panels.addWidget(self.weed_management)
         
-        # self.main_vertical_layout.addWidget(construct_button("return e02468", lambda: self.circulation_desk.return_item("e02468", lambda ok: print(f"return success: {ok}")), "return e02468?!?!? pls work"))
-        # self.main_vertical_layout.addWidget(construct_button("weed e02468", lambda: self.weed_management.append_weed_input_text("e02468", lambda ok: print(f"weed success: {ok}")), "weed e02468?!?!? pls work"))
-        # self.main_vertical_layout.addWidget(construct_button("get text title", lambda: self.circulation_desk.get_last_returned_information(lambda results: print(results))))
-        #self.main_vertical_layout.addWidget(construct_button("return and weed!", lambda: self.return_and_weed_item("e02468", lambda results: print(results))))
-        
-        self.main_vertical_layout.addLayout(self.web_panels)
+        self.main_vertical_layout.addLayout(self.web_panels, 2)
     
     def change_keybind(self):
         self.listener.changing_keybind = True
@@ -98,3 +119,6 @@ class MainWindow(QMainWindow):
             self.circulation_desk.return_item_and_get_info(barcode, lambda results: callback(results))
 
         weed_item()
+
+    def do_weed_upload(self):
+        ...
