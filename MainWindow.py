@@ -1,5 +1,6 @@
 from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 
 from datetime import datetime
 
@@ -40,10 +41,11 @@ class MainWindow(QMainWindow):
         
         self.menu_thirds = QHBoxLayout()
 
-        col1 = QLabel("third1!")
-        col1.setStyleSheet(f"border: 1px solid #333;")
+        logo = QPixmap("oliver_weeder_logo.png")
+        column1 = QLabel()
+        column1.setPixmap(logo)
         self.menu_thirds.addStretch(1)
-        self.menu_thirds.addWidget(col1, 15)
+        self.menu_thirds.addWidget(column1, 15, Qt.AlignmentFlag.AlignVCenter)
 
         
         self.column2 = QVBoxLayout()
