@@ -27,7 +27,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self.central_widget)
         
     def on_login_succeeded(self):
-        self.login_panel.hide() # hiding instead of deleting prevents the duplicate window popup
+        self.login_panel.hide() # hiding instead of deleting prevents the duplicate window popup somtimes?
         
         self.menu_thirds = QHBoxLayout()
 

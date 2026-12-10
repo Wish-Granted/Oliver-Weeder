@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QWidget, QProgressBar, QVBoxLayout, QHBoxLayout
+from PySide6.QtWidgets import QWidget, QProgressBar, QVBoxLayout, QHBoxLayout, QFileDialog
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebEngineCore import QWebEnginePage
 from PySide6.QtCore import QUrl
@@ -25,6 +25,7 @@ class WebPanel(QWidget):
             command = lambda: self.browser.setUrl(QUrl(default_page)),
             tooltip = f"Return to {return_to_default_label}"
         )
+        self.save_html_button = construct_button("Save html", lambda: self.view.page().toHtml(self.save_html), "Save the html of the current site")
         self.back_button = construct_button("◀", self.back, "Back")
         self.forward_button = construct_button("▶", self.forward, "Forward")
         self.reload_button = construct_button("⟳", self.reload, "Reload")
@@ -33,6 +34,7 @@ class WebPanel(QWidget):
         self.toolbar.addWidget(self.forward_button)
         self.toolbar.addStretch()
         self.toolbar.addWidget(self.return_to_default_page)
+        self.toolbar.addWidget(self.save_html_button) if True else ... #
         self.toolbar.addStretch()
         self.toolbar.addWidget(self.reload_button)
 
@@ -58,3 +60,16 @@ class WebPanel(QWidget):
             
     def reload(self):
         self.browser.triggerAction(QWebEnginePage.WebAction.Reload)
+
+    def save_html(self, html):
+        # Open the save dialog once the HTML is ready
+        file_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save Page HTML",
+            "page.html",
+            "HTML Files (*.html *.htm);;All Files (*)"
+        )
+        
+        if file_path:
+            with open(file_path, "w", encoding="utf-8") as file:
+                file.write(html)
