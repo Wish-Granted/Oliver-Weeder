@@ -59,7 +59,7 @@ class SQLiteWeededItemRepository(WeededItemRepository):
 
     def get_all_weeded_items(self) -> list[dict]:
         with self.connect() as conn:
-            rows = conn.execute("SELECT * FROM WeededItems",).fetchall()
+            rows = conn.execute("SELECT barcode, title, borrower, date_loaned, date_due, date_weeded, image_src FROM WeededItems",).fetchall()
             return [dict(r) for r in rows]
 
     def clear_weeded_items(self):

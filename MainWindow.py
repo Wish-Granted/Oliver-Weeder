@@ -16,6 +16,7 @@ from AutomatedInputs import copy_selected_text
 from MessagePopup import show_error
 
 from WeededItemRepository import WeededItemRepository
+from WeededItemsDialog import WeededItemsDialog
 
 class MainWindow(QMainWindow):
     def __init__(self, weeded_item_repository: WeededItemRepository):
@@ -101,6 +102,7 @@ class MainWindow(QMainWindow):
         self.last_returned_title = QLabel("...")
         self.last_returned_borrower_prompt = QLabel("Borrower:")
         self.last_returned_borrower = QLabel("...")
+        self.view_all_weeded_items = construct_button("View all weeded items", self.do_view_all_weeded_items, "View all previously weeded items in a new window")
 
         self.column3.addStretch(2)
         self.column3.addWidget(self.last_returned_prompt)
@@ -120,6 +122,9 @@ class MainWindow(QMainWindow):
         self.column3.setAlignment(self.last_returned_borrower_prompt, Qt.AlignmentFlag.AlignRight)
         self.column3.addWidget(self.last_returned_borrower)
         self.column3.setAlignment(self.last_returned_borrower, Qt.AlignmentFlag.AlignRight)
+        self.column3.addStretch(2)
+        self.column3.addWidget(self.view_all_weeded_items)
+        self.column3.setAlignment(self.view_all_weeded_items, Qt.AlignmentFlag.AlignRight)
         self.column3.addStretch(2)
 
         self.menu_thirds.addLayout(self.column3, 15)
@@ -165,6 +170,7 @@ class MainWindow(QMainWindow):
 
         def weed_item(results):
             if not results["image_src"]:
+                print(results)
                 show_error(self, "Item does not exist")
                 return
             self.weed_management.append_weed_input_text(barcode, lambda ok: log_item_details(results))
@@ -192,3 +198,8 @@ class MainWindow(QMainWindow):
         if not self.circulation_desk.return_ready or not self.weed_management.weeding_ready:
             show_error(self, "Please wait for the oliver pages to load")
             return
+
+    def do_view_all_weeded_items(self):
+        self.weeded_items_dialog = WeededItemsDialog(self, self.weeded_item_repository)
+
+        self.weeded_items_dialog.show()

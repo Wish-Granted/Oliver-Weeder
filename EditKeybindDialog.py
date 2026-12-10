@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QVBoxLayout, QLabel, QPushButton
+from PySide6.QtWidgets import QDialog, QHBoxLayout, QVBoxLayout, QLabel
 from PySide6.QtCore import Qt
 
 from KeyListener import KeyListener
