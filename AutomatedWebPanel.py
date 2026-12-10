@@ -17,6 +17,7 @@ class AutomatedWebPanel(WebPanel):
     WAIT_FOR_ELEMENT_VISIBLE = "visible"
     WAIT_FOR_ELEMENT_CLICKABLE= "clickable"
     WAIT_FOR_ELEMENT_ABSENT = "absent"
+    WAIT_FOR_COUNT_ABOCE = "countAbove"
     
     def __init__(self, default_page="https://google.com", default_page_name = ""):
         super().__init__(default_page, default_page_name)
@@ -39,6 +40,9 @@ class AutomatedWebPanel(WebPanel):
         arglist = ", ".join(json.dumps(a) for a in args)
         js = f"window.AutomatedWebPanel?.{method}({arglist})"
         self.browser.runJavaScript(js, self.WORLD, callback or (lambda result: None))
+
+    def count(self, by, value, callback=None):
+        self.call("count", by, value, callback=callback)
     
     def exists(self, by, value, callback=None):
         self.call("exists", by, value, callback=callback)
@@ -70,7 +74,7 @@ class AutomatedWebPanel(WebPanel):
     def clear(self, token, callback=None):
         self.call("clear", token, callback=callback)
     
-    def wait_for(self, by, value, callback, mode=WAIT_FOR_ELEMENT_PRESENCE, timeout_ms = 0, poll_ms = 50):
+    def wait_for(self, by, value, callback, mode=WAIT_FOR_ELEMENT_PRESENCE, timeout_ms = 0, poll_ms = 50, extra=None):
         """callback receives 'done', 'timeout', 'error: ...', or 'lost'."""
         token = f"w{next(self.ids)}"
         finished = False
@@ -89,5 +93,5 @@ class AutomatedWebPanel(WebPanel):
             callback("lost" if result in [None, "unknown"] else result)
             
         timer.timeout.connect(lambda: self.poll(token, callback=on_poll))
-        self.call("wait", token, by, value, mode, timeout_ms)
+        self.call("wait", token, by, value, mode, timeout_ms, extra)
         timer.start()

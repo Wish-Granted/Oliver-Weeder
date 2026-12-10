@@ -21,6 +21,28 @@
         }
     };
 
+    const findAll = (by, value) => {
+        try {
+            switch (by) {
+                case "id": {
+                    const el = document.getElementById(value);
+                    return el ? [el] : [];
+                }
+                case "name":
+                    return [...document.querySelectorAll(`[name="${CSS.escape(value)}"]`)];
+                case "css":
+                    return [...document.querySelectorAll(value)];
+                case "xpath": {
+                    const snap = document.evaluate(value, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+                    return Array.from({ length: snap.snapshotLength }, (_, i) => snap.snapshotItem(i));
+                }
+            }
+        } catch { }
+        return [];
+    };
+
+    const count = (by, value) => findAll(by, value).length;
+
     const isVisible = (element) => {
         if (!element.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true, })) {
             return false;
@@ -125,12 +147,13 @@
     const results = {};
     const timers = {};
 
-    const wait = (token, by, value, mode = 'presence', timeoutMs = 0) => {
+    const wait = (token, by, value, mode = 'presence', timeoutMs = 0, extra = null) => {
         const checks = {
             presence: element => !!element,
             visible: element => !!element && isVisible(element),
             clickable: element => !!element && isClickable(element),
             absent: element => !element,
+            countAbove: () => findAll(by, value).length > extra,
         };
         const check = checks[mode];
         if (!check) { results[token] = 'error: bad mode'; return; }
@@ -170,5 +193,5 @@
         delete results[token];
     };
 
-    window.AutomatedWebPanel = { find, exists, click, setValue, pressEnter, typeAndEnter, selectByValue, getText, getImageSrc, wait, poll, clear };
+    window.AutomatedWebPanel = { find, findAll, count, exists, click, setValue, pressEnter, typeAndEnter, selectByValue, getText, getImageSrc, wait, poll, clear };
 })();
