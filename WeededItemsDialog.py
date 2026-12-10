@@ -7,7 +7,7 @@ from WidgetConstructor import construct_button
 from WeededItemRepository import WeededItemRepository
 
 class WeededItemsDialog(QDialog):
-    HEADERS = ["Barcode", "Title", "Borrower", "Date Loaned", "Date Due", "Date Weeded", "Image src"]
+    HEADERS = ["Barcode", "Title", "Borrower", "Date Loaned", "Date Due", "Date Weeded"]
     HIGHLIGHT = QColor(255, 235, 130)
 
     def __init__(self, parent, weeded_items_repository: WeededItemRepository):
@@ -17,7 +17,7 @@ class WeededItemsDialog(QDialog):
         self.resize(750, 400)
 
         self.search_box = QLineEdit()
-        self.search_box.setPlaceholderText("Search all columns... (e.g. 'grant' or 'grant brisbane')")
+        self.search_box.setPlaceholderText("Search all columns...")
         self.search_box.setClearButtonEnabled(True)
         self.search_box.textChanged.connect(self.filter_table)
 
@@ -50,7 +50,7 @@ class WeededItemsDialog(QDialog):
         self.table.setSortingEnabled(False)
         self.table.setRowCount(len(rows))
 
-        keys = ["barcode", "title", "borrower", "date_loaned", "date_due", "date_weeded", "image_src"]
+        keys = ["barcode", "title", "borrower", "date_loaned", "date_due", "date_weeded"]
 
         for r, row in enumerate(rows):
             for c, key in enumerate(keys):
