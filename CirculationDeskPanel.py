@@ -12,6 +12,8 @@ class CirculationDeskPanel(AutomatedWebPanel):
     LAST_RETURNED_BARCODE_XPATH = '//*[@id="returnsTable"]/tbody/tr[2]/td[3]/div'
     LAST_RETURNED_IMAGE_SRC_XPATH = '//*[@id="returnsTable"]/tbody/tr[2]/td[1]/img'
     LAST_RETURNED_BORROWER_XPATH = '//*[@id="returnsTable"]/tbody/tr[2]/td[5]/div'
+    LAST_RETURNED_DATE_LOANED_XPATH = '//*[@id="returnsTable"]/tbody/tr[2]/td[6]/div'
+    LAST_RETURNED_DATE_DUE_XPATH = '//*[@id="returnsTable"]/tbody/tr[2]/td[7]/div'
     ROWS_XPATH = '//*[@id="returnsTable"]/tbody/tr'
     
     def __init__(self):
@@ -29,38 +31,52 @@ class CirculationDeskPanel(AutomatedWebPanel):
     def return_item(self, barcode, callback=None):
         self.type_and_enter(self.BY_ID, self.BARCODE_INPUT_ID, f"{barcode}", callback)
         
+    def get_last_returned_image_src(self, callback=None):
+        self.get_image_src(self.BY_XPATH, self.LAST_RETURNED_IMAGE_SRC_XPATH, callback)
+
     def get_last_returned_title(self, callback=None):
         self.get_text(self.BY_XPATH, self.LAST_RETURNED_TITLE_XPATH, callback)
-        
+
     def get_last_returned_barcode(self, callback=None):
         self.get_text(self.BY_XPATH, self.LAST_RETURNED_BARCODE_XPATH, callback)
         
-    def get_last_returned_image_src(self, callback=None):
-        self.get_image_src(self.BY_XPATH, self.LAST_RETURNED_IMAGE_SRC_XPATH, callback)
-        
     def get_last_returned_borrower(self, callback=None):
         self.get_text(self.BY_XPATH, self.LAST_RETURNED_BORROWER_XPATH, callback)
-        
+
+    def get_last_returned_date_loaned(self, callback=None):
+        self.get_text(self.BY_XPATH, self.LAST_RETURNED_DATE_LOANED_XPATH, callback)
+
+    def get_last_returned_date_due(self, callback=None):
+        self.get_text(self.BY_XPATH, self.LAST_RETURNED_DATE_DUE_XPATH, callback)
+    
     def get_last_returned_information(self, callback):
         results = {}
 
-        def get_borrower(borrower):
-            results["borrower"] = borrower
+        def get_date_due(date_due):
+            results["date_due"] = date_due
             callback(results)
 
-        def get_image(src):
-            results["image_src"] = src
-            self.get_last_returned_borrower(get_borrower)
+        def get_date_loaned(date_loaned):
+            results["date_loaned"] = date_loaned
+            self.get_last_returned_date_due(get_date_due)
+
+        def get_borrower(borrower):
+            results["borrower"] = borrower
+            self.get_last_returned_date_loaned(get_date_loaned)
 
         def get_barcode(barcode):
             results["barcode"] = barcode
-            self.get_last_returned_image_src(get_image)
+            self.get_last_returned_borrower(get_borrower)
 
         def get_title(title):
             results["title"] = title
             self.get_last_returned_barcode(get_barcode)
 
-        self.get_last_returned_title(get_title)
+        def get_image(src):
+            results["image_src"] = src
+            self.get_last_returned_title(get_title)
+
+        self.get_last_returned_image_src(get_image)
 
     def return_item_and_get_info(self, barcode, callback, timeout_ms=10000):
         def after_count(before):

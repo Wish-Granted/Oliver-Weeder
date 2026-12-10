@@ -2,23 +2,25 @@ import sqlite3
 from pathlib import Path
 from PySide6.QtCore import QStandardPaths
 
-from WeededItemRepoitory import WeededItemRepository
+from WeededItemRepository import WeededItemRepository
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS WeededItems (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     barcode TEXT NOT NULL,
     title TEXT NOT NULL,
-    borrower TEXT NOT NULL DEFAULT (None),
-    date_loaned TEXT NOT NULL,
+    borrower TEXT,
+    date_loaned TEXT,
+    date_due TEXT,
     date_weeded TEXT NOT NULL,
-    image_src TEXT NOT NULL,
+    image_src TEXT NOT NULL
 );
 """
 
 class SQLiteWeededItemRepository(WeededItemRepository):
     def __init__(self):
-        self.db_path = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))
+        base = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))     
+        self.db_path = Path(str(base / "data" / "weededItems.db"))
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.init_db()
 
@@ -36,9 +38,9 @@ class SQLiteWeededItemRepository(WeededItemRepository):
             row = conn.execute("SELECT * FROM WeededItems WHERE id = ?", (str(weed_id),)).fetchone()
             return dict(row) if row else None
 
-    def add_weeded_item(self, barcode, title, borrower, date_loaned, image_src):
+    def add_weeded_item(self, barcode, title, borrower, date_loaned, date_due, date_weeded, image_src):
         with self.connect() as conn:
-            cur = conn.execute("INSERT INTO WeededItems (barcode, title, borrower, date_loaned, date_weeded, image_src) VALUES (?, ?, ?, ?, datetime('now'), ?)", (barcode, title, borrower, date_loaned, image_src))
+            cur = conn.execute("INSERT INTO WeededItems (barcode, title, borrower, date_loaned, date_due, date_weeded, image_src) VALUES (?, ?, ?, ?, ?, ?, ?)", (barcode, title, borrower, date_loaned, date_due, date_weeded, image_src))
         return self.get_weeded_item(cur.lastrowid)
 
     def get_last_weeded_item(self) -> dict | None:

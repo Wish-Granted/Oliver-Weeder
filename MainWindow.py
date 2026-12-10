@@ -1,6 +1,7 @@
 from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
+
+from datetime import datetime
 
 from OliverLoginPanel import OliverLoginPanel
 from CirculationDeskPanel import CirculationDeskPanel
@@ -14,9 +15,13 @@ from AutomatedInputs import copy_selected_text
 
 from MessagePopup import show_error
 
+from WeededItemRepository import WeededItemRepository
+
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, weeded_item_repository: WeededItemRepository):
         super().__init__()
+        self.weeded_item_repository = weeded_item_repository
+
         self.setWindowTitle("Oliver Weeder")
         self.resize(1024, 768)
         
@@ -168,6 +173,16 @@ class MainWindow(QMainWindow):
             self.last_returned_barcode.setText(results["barcode"])
             self.last_returned_title.setText(results["title"])
             self.last_returned_borrower.setText(results["borrower"] if results["borrower"] != " " else "None")
+
+            self.weeded_item_repository.add_weeded_item(
+                barcode = results["barcode"],
+                title = results["title"],
+                borrower = results["borrower"] if results["borrower"].strip() else None,
+                date_loaned = datetime.strptime(results["date_loaned"], "%d/%m/%Y").date().isoformat() if results["date_loaned"].strip() else None,
+                date_due = datetime.strptime(results["date_due"], "%d/%m/%Y").date().isoformat() if results["date_due"].strip() else None,
+                date_weeded = datetime.now().isoformat(),
+                image_src = results["image_src"]
+            )
 
             callback(results) if callback else None
 
