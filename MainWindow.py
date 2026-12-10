@@ -1,5 +1,6 @@
 from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
 
 from OliverLoginPanel import OliverLoginPanel
 from CirculationDeskPanel import CirculationDeskPanel
@@ -10,6 +11,8 @@ from WidgetConstructor import construct_button
 from KeyListener import KeyListener
 from EditKeybindDialog import EditKeybindDialog
 from AutomatedInputs import copy_selected_text
+
+from MessagePopup import show_error
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -33,7 +36,8 @@ class MainWindow(QMainWindow):
 
         col1 = QLabel("third1!")
         col1.setStyleSheet(f"border: 1px solid #333;")
-        self.menu_thirds.addWidget(col1, 1)
+        self.menu_thirds.addStretch(1)
+        self.menu_thirds.addWidget(col1, 15)
 
         
         self.column2 = QVBoxLayout()
@@ -62,7 +66,7 @@ class MainWindow(QMainWindow):
         self.manual_barcode_input = QHBoxLayout()
         self.barcode_input = QLineEdit()
         self.barcode_input.setPlaceholderText("Enter a barcode manually")
-        self.confirm_manual_weed = construct_button("Enter", lambda: self.return_and_weed_item(self.barcode_input.text(), lambda results: print(results)), "Return and weed inputted barcode")
+        self.confirm_manual_weed = construct_button("Enter", lambda: self.return_and_weed_item(self.barcode_input.text()), "Return and weed inputted barcode")
         self.manual_barcode_input.addWidget(self.barcode_input)
         self.manual_barcode_input.addWidget(self.confirm_manual_weed)
 
@@ -77,12 +81,44 @@ class MainWindow(QMainWindow):
         self.column2.setAlignment(self.weed_upload, Qt.AlignmentFlag.AlignHCenter)
         self.column2.addStretch(2)
         
-        self.menu_thirds.addLayout(self.column2, 1)
-
+        self.menu_thirds.addLayout(self.column2, 15)
         
-        col3 = QLabel("third3!")
-        col3.setStyleSheet(f"border: 1px solid #333;")
-        self.menu_thirds.addWidget(col3, 1)
+        self.column3 = QVBoxLayout()
+        self.column3.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+
+        self.last_returned_prompt = QLabel("Last returned item:")
+        new_font = self.last_returned_prompt.font()
+        new_font.setPointSize(new_font.pointSize()+2)
+        self.last_returned_prompt.setFont(new_font)
+        self.last_returned_barcode_prompt = QLabel("Barcode:")
+        self.last_returned_barcode = QLabel("...")
+        self.last_returned_title_prompt = QLabel("Title:")
+        self.last_returned_title = QLabel("...")
+        self.last_returned_borrower_prompt = QLabel("Borrower:")
+        self.last_returned_borrower = QLabel("...")
+
+        self.column3.addStretch(2)
+        self.column3.addWidget(self.last_returned_prompt)
+        self.column3.setAlignment(self.last_returned_prompt, Qt.AlignmentFlag.AlignRight)
+        self.column3.addStretch(1)
+        self.column3.addWidget(self.last_returned_barcode_prompt)
+        self.column3.setAlignment(self.last_returned_barcode_prompt, Qt.AlignmentFlag.AlignRight)
+        self.column3.addWidget(self.last_returned_barcode)
+        self.column3.setAlignment(self.last_returned_barcode, Qt.AlignmentFlag.AlignRight)
+        self.column3.addStretch(1)
+        self.column3.addWidget(self.last_returned_title_prompt)
+        self.column3.setAlignment(self.last_returned_title_prompt, Qt.AlignmentFlag.AlignRight)
+        self.column3.addWidget(self.last_returned_title)
+        self.column3.setAlignment(self.last_returned_title, Qt.AlignmentFlag.AlignRight)
+        self.column3.addStretch(1)
+        self.column3.addWidget(self.last_returned_borrower_prompt)
+        self.column3.setAlignment(self.last_returned_borrower_prompt, Qt.AlignmentFlag.AlignRight)
+        self.column3.addWidget(self.last_returned_borrower)
+        self.column3.setAlignment(self.last_returned_borrower, Qt.AlignmentFlag.AlignRight)
+        self.column3.addStretch(2)
+
+        self.menu_thirds.addLayout(self.column3, 15)
+        self.menu_thirds.addStretch(1)
         
         self.main_vertical_layout.addLayout(self.menu_thirds, 1)
         
@@ -108,17 +144,36 @@ class MainWindow(QMainWindow):
         self.listener.changing_keybind = False
 
     def weed_selected_text(self):
+        if not self.circulation_desk.return_ready or not self.weed_management.weeding_ready:
+            show_error(self, "Please wait for the oliver pages to load")
+            return
         barcode = copy_selected_text()
         self.return_and_weed_item(barcode, lambda results: print(results))
 
     def return_and_weed_item(self, barcode, callback=None):
-        def weed_item():
-            self.weed_management.append_weed_input_text(barcode, lambda ok: return_item())
+        if not self.circulation_desk.return_ready or not self.weed_management.weeding_ready:
+            show_error(self, "Please wait for the oliver pages to load")
+            return
 
         def return_item():
-            self.circulation_desk.return_item_and_get_info(barcode, lambda results: callback(results))
+            self.circulation_desk.return_item_and_get_info(barcode, lambda results: weed_item(results))
 
-        weed_item()
+        def weed_item(results):
+            if not results["image_src"]:
+                show_error(self, "Item does not exist")
+                return
+            self.weed_management.append_weed_input_text(barcode, lambda ok: log_item_details(results))
+
+        def log_item_details(results):
+            self.last_returned_barcode.setText(results["barcode"])
+            self.last_returned_title.setText(results["title"])
+            self.last_returned_borrower.setText(results["borrower"] if results["borrower"] != " " else "None")
+
+            callback(results) if callback else None
+
+        return_item()
 
     def do_weed_upload(self):
-        ...
+        if not self.circulation_desk.return_ready or not self.weed_management.weeding_ready:
+            show_error(self, "Please wait for the oliver pages to load")
+            return

@@ -1,9 +1,7 @@
 from AutomatedWebPanel import AutomatedWebPanel
 
-from PySide6.QtCore import Signal
-
 class CirculationDeskPanel(AutomatedWebPanel):
-    return_ready = Signal() 
+    return_ready = False
     
     CIRCULATION_DESK_URL = "https://librarya.bne.catholic.edu.au/oliver/circulation/circulationDesk/dialog.do"
 
@@ -20,10 +18,13 @@ class CirculationDeskPanel(AutomatedWebPanel):
         super().__init__(self.CIRCULATION_DESK_URL, "Circulation Desk")
         self.browser.loadFinished.connect(self.on_page_loaded)
 
+    def set_return_ready(self, ok):
+        self.return_ready = ok
+
     def on_page_loaded(self, ok):
         #add check for duplicate window warning
-        self.wait_for(self.BY_XPATH, self.RETURN_MODE_XPATH, lambda ok: self.click(self.BY_XPATH, self.RETURN_MODE_XPATH, lambda ok: self.return_ready.emit()), self.WAIT_FOR_ELEMENT_CLICKABLE)
-        self.wait_for(self.BY_XPATH, self.SHOW_MORE_XPATH, lambda ok: self.click(self.BY_XPATH, self.SHOW_MORE_XPATH, lambda ok: print(f"Show more rows clicked: {ok}")), self.WAIT_FOR_ELEMENT_CLICKABLE, poll_ms=25)
+        self.wait_for(self.BY_XPATH, self.RETURN_MODE_XPATH, lambda ok: self.click(self.BY_XPATH, self.RETURN_MODE_XPATH, lambda ok: self.set_return_ready(ok)), self.WAIT_FOR_ELEMENT_CLICKABLE)
+        self.wait_for(self.BY_XPATH, self.SHOW_MORE_XPATH, lambda ok: self.click(self.BY_XPATH, self.SHOW_MORE_XPATH, lambda ok: print(f"Show more rows clicked: {ok}")), self.WAIT_FOR_ELEMENT_CLICKABLE, poll_ms=25)        
         
     def return_item(self, barcode, callback=None):
         self.type_and_enter(self.BY_ID, self.BARCODE_INPUT_ID, f"{barcode}", callback)
