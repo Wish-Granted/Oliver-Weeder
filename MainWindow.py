@@ -1,4 +1,5 @@
-from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog
+from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit
+from PySide6.QtCore import Qt
 
 from OliverLoginPanel import OliverLoginPanel
 from CirculationDeskPanel import CirculationDeskPanel
@@ -8,6 +9,7 @@ from WidgetConstructor import construct_button
 
 from KeyListener import KeyListener
 from EditKeybindDialog import EditKeybindDialog
+from AutomatedInputs import copy_selected_text
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -28,34 +30,50 @@ class MainWindow(QMainWindow):
         self.login_panel.hide() # hiding instead of deleting prevents the duplicate window popup
         
         self.menu_thirds = QHBoxLayout()
+
+        col1 = QLabel("third1!")
+        col1.setStyleSheet(f"border: 1px solid #333;")
+        self.menu_thirds.addWidget(col1, 1)
         
-        self.menu_thirds.addWidget(QLabel("third1!"), 1)
-        
-        
-        self.third2label = QLabel("third2!")
+        self.middle_third = QVBoxLayout()
         self.listener = KeyListener()
         self.listener.keybind_pressed.connect(lambda: print("Keybind pressed!"))
         self.listener.start()
-        self.menu_thirds.addWidget(self.third2label, 1)
+
+        self.third2label = QLabel("third2!")
+
+        self.manual_barcode_input = QHBoxLayout()
+        self.barcode_input = QLineEdit()
+        self.confirm_manual_weed = construct_button("Enter", lambda: self.return_and_weed_item(self.barcode_input.text(), lambda results: print(results)), "Return and weed inputted barcode")
+        self.manual_barcode_input.addWidget(self.barcode_input)
+        self.manual_barcode_input.addWidget(self.confirm_manual_weed)
         
+        self.middle_third.addWidget(self.third2label)
+        self.middle_third.addLayout(self.manual_barcode_input)
+        self.menu_thirds.setAlignment(Qt.AlignmentFlag.AlignCenter)
         
-        self.menu_thirds.addWidget(construct_button("change keybind", self.change_keybind, "pls work!"), 1)
+        self.menu_thirds.addLayout(self.middle_third, 1)
+        #construct_button("change keybind", self.change_keybind, "pls work!"), 1
+        col3 = QLabel("third3!")
+        col3.setStyleSheet(f"border: 1px solid #333;")
+        self.menu_thirds.addWidget(col3, 1)
         
         self.main_vertical_layout.addLayout(self.menu_thirds)
         
         self.web_panels = QHBoxLayout()
         
-        circulation_desk = CirculationDeskPanel()
-        weed_management = WeedManagementPanel()
-        self.web_panels.addWidget(circulation_desk)
-        self.web_panels.addWidget(weed_management)
+        self.circulation_desk = CirculationDeskPanel()
+        self.weed_management = WeedManagementPanel()
+        self.web_panels.addWidget(self.circulation_desk)
+        self.web_panels.addWidget(self.weed_management)
         
-        # self.main_vertical_layout.addWidget(construct_button("return e02468", lambda: circulation_desk.return_item("e02468", lambda ok: print(f"return success: {ok}")), "return e02468?!?!? pls work"))
-        # self.main_vertical_layout.addWidget(construct_button("weed e02468", lambda: weed_management.append_weed_input_text("e02468", lambda ok: print(f"weed success: {ok}")), "weed e02468?!?!? pls work"))
-        # self.main_vertical_layout.addWidget(construct_button("get text title", lambda: circulation_desk.get_last_returned_information(lambda results: print(results))))
+        # self.main_vertical_layout.addWidget(construct_button("return e02468", lambda: self.circulation_desk.return_item("e02468", lambda ok: print(f"return success: {ok}")), "return e02468?!?!? pls work"))
+        # self.main_vertical_layout.addWidget(construct_button("weed e02468", lambda: self.weed_management.append_weed_input_text("e02468", lambda ok: print(f"weed success: {ok}")), "weed e02468?!?!? pls work"))
+        # self.main_vertical_layout.addWidget(construct_button("get text title", lambda: self.circulation_desk.get_last_returned_information(lambda results: print(results))))
+        #self.main_vertical_layout.addWidget(construct_button("return and weed!", lambda: self.return_and_weed_item("e02468", lambda results: print(results))))
         
         self.main_vertical_layout.addLayout(self.web_panels)
-        
+    
     def change_keybind(self):
         self.listener.changing_keybind = True
         dialog = EditKeybindDialog(self, self.listener.keybind)
@@ -67,3 +85,16 @@ class MainWindow(QMainWindow):
             print(f"Keybind changed to {self.listener.keybind}")
         
         self.listener.changing_keybind = False
+
+    def weed_selected_text(self):
+        barcode = copy_selected_text()
+        self.return_and_weed_item(barcode, lambda results: print(results))
+
+    def return_and_weed_item(self, barcode, callback=None):
+        def weed_item():
+            self.weed_management.append_weed_input_text(barcode, lambda ok: return_item())
+
+        def return_item():
+            self.circulation_desk.return_item_and_get_info(barcode, lambda results: callback(results))
+
+        weed_item()

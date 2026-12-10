@@ -6,6 +6,15 @@ class CirculationDeskPanel(AutomatedWebPanel):
     return_ready = Signal() 
     
     CIRCULATION_DESK_URL = "https://librarya.bne.catholic.edu.au/oliver/circulation/circulationDesk/dialog.do"
+
+    RETURN_MODE_XPATH = '//*[@id="returnButton"]/button'
+    SHOW_MORE_XPATH = '//*[@id="borrowerTabPanelContainer"]/table/tbody/tr/td/div/table[2]/tbody/tr/td[2]/table/tbody/tr[4]/td/button'
+    BARCODE_INPUT_ID = "circDeskUserText"
+    LAST_RETURNED_TITLE_XPATH = '//*[@id="returnsTable"]/tbody/tr[2]/td[2]/div'
+    LAST_RETURNED_BARCODE_XPATH = '//*[@id="returnsTable"]/tbody/tr[2]/td[3]/div'
+    LAST_RETURNED_IMAGE_SRC_XPATH = '//*[@id="returnsTable"]/tbody/tr[2]/td[1]/img'
+    LAST_RETURNED_BORROWER_XPATH = '//*[@id="returnsTable"]/tbody/tr[2]/td[5]/div'
+    ROWS_XPATH = '//*[@id="returnsTable"]/tbody/tr'
     
     def __init__(self):
         super().__init__(self.CIRCULATION_DESK_URL, "Circulation Desk")
@@ -13,22 +22,23 @@ class CirculationDeskPanel(AutomatedWebPanel):
 
     def on_page_loaded(self, ok):
         #add check for duplicate window warning
-        self.wait_for(self.BY_XPATH, '//*[@id="returnButton"]/button', lambda ok: self.click(self.BY_XPATH, '//*[@id="returnButton"]/button', lambda ok: self.return_ready.emit()), self.WAIT_FOR_ELEMENT_CLICKABLE)
+        self.wait_for(self.BY_XPATH, self.RETURN_MODE_XPATH, lambda ok: self.click(self.BY_XPATH, self.RETURN_MODE_XPATH, lambda ok: self.return_ready.emit()), self.WAIT_FOR_ELEMENT_CLICKABLE)
+        self.wait_for(self.BY_XPATH, self.SHOW_MORE_XPATH, lambda ok: self.click(self.BY_XPATH, self.SHOW_MORE_XPATH, lambda ok: print(f"Show more rows clicked: {ok}")), self.WAIT_FOR_ELEMENT_CLICKABLE, poll_ms=25)
         
     def return_item(self, barcode, callback=None):
-        self.type_and_enter(self.BY_ID, "circDeskUserText", f"{barcode}", callback)
+        self.type_and_enter(self.BY_ID, self.BARCODE_INPUT_ID, f"{barcode}", callback)
         
     def get_last_returned_title(self, callback=None):
-        self.get_text(self.BY_XPATH, '//*[@id="returnsTable"]/tbody/tr[2]/td[2]/div', callback)
+        self.get_text(self.BY_XPATH, self.LAST_RETURNED_TITLE_XPATH, callback)
         
     def get_last_returned_barcode(self, callback=None):
-        self.get_text(self.BY_XPATH, '//*[@id="returnsTable"]/tbody/tr[2]/td[3]/div', callback)
+        self.get_text(self.BY_XPATH, self.LAST_RETURNED_BARCODE_XPATH, callback)
         
     def get_last_returned_image_src(self, callback=None):
-        self.get_image_src(self.BY_XPATH, '//*[@id="returnsTable"]/tbody/tr[2]/td[1]/img', callback)
+        self.get_image_src(self.BY_XPATH, self.LAST_RETURNED_IMAGE_SRC_XPATH, callback)
         
     def get_last_returned_borrower(self, callback=None):
-        self.get_text(self.BY_XPATH, '//*[@id="returnsTable"]/tbody/tr[2]/td[5]/div', callback)
+        self.get_text(self.BY_XPATH, self.LAST_RETURNED_BORROWER_XPATH, callback)
         
     def get_last_returned_information(self, callback):
         results = {}
@@ -50,3 +60,16 @@ class CirculationDeskPanel(AutomatedWebPanel):
             self.get_last_returned_barcode(get_barcode)
 
         self.get_last_returned_title(get_title)
+
+    def return_item_and_get_info(self, barcode, callback, timeout_ms=10000):
+        def after_count(before):
+            def on_row_added(status):
+                if status != "done":
+                    callback(None)   # timeout, error, lost
+                    return
+                self.get_last_returned_information(callback)
+
+            # wait for the row count to exceed the old one
+            self.return_item(barcode, lambda ok: self.wait_for(self.BY_XPATH, self.ROWS_XPATH, on_row_added, self.WAIT_FOR_COUNT_ABOVE, timeout_ms, extra=before))
+
+        self.count(self.BY_XPATH, self.ROWS_XPATH, after_count)

@@ -17,7 +17,7 @@ class AutomatedWebPanel(WebPanel):
     WAIT_FOR_ELEMENT_VISIBLE = "visible"
     WAIT_FOR_ELEMENT_CLICKABLE= "clickable"
     WAIT_FOR_ELEMENT_ABSENT = "absent"
-    WAIT_FOR_COUNT_ABOCE = "countAbove"
+    WAIT_FOR_COUNT_ABOVE = "countAbove"
     
     def __init__(self, default_page="https://google.com", default_page_name = ""):
         super().__init__(default_page, default_page_name)
