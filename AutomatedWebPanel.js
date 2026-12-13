@@ -81,6 +81,21 @@
         return true;
     };
 
+    const hover = (by, value) => {
+        const element = find(by, value);
+        if (!element) return false;
+        for (const target of [element.parentElement, element]) {
+            if (!target) continue;
+            target.dispatchEvent(new MouseEvent("mouseover", {bubbles: true, cancelable: true, view: window}));
+            target.dispatchEvent(new MouseEvent("mouseenter", {bubbles: false, cancelable: true, view: window}));
+            target.dispatchEvent(new MouseEvent("mousemove", {bubbles: true, cancelable: true, view: window}));
+
+            target.dispatchEvent(new MouseEvent("mouseout", {bubbles: true, cancelable: true, view: window}));
+            target.dispatchEvent(new MouseEvent("mouseleave", {bubbles: false, cancelable: true, view: window}));
+        }
+        return true
+    }
+
     const setValue = (by, value, text) => {
         const element = find(by, value);
         if (!element) return false;
@@ -154,6 +169,7 @@
             clickable: element => !!element && isClickable(element),
             absent: element => !element,
             countAbove: () => findAll(by, value).length > extra,
+            imageReady: element => !!element && element.tagName === 'IMG' && !!element.getAttribute('src'),
         };
         const check = checks[mode];
         if (!check) { results[token] = 'error: bad mode'; return; }
@@ -193,5 +209,5 @@
         delete results[token];
     };
 
-    window.AutomatedWebPanel = { find, findAll, count, exists, click, setValue, pressEnter, typeAndEnter, selectByValue, getText, getImageSrc, wait, poll, clear };
+    window.AutomatedWebPanel = { find, findAll, count, exists, click, hover, setValue, pressEnter, typeAndEnter, selectByValue, getText, getImageSrc, wait, poll, clear };
 })();

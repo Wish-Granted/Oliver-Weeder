@@ -18,6 +18,7 @@ class AutomatedWebPanel(WebPanel):
     WAIT_FOR_ELEMENT_CLICKABLE= "clickable"
     WAIT_FOR_ELEMENT_ABSENT = "absent"
     WAIT_FOR_COUNT_ABOVE = "countAbove"
+    WAIT_FOR_IMAGE_READY = "imageReady"
     
     def __init__(self, default_page="https://google.com", default_page_name = ""):
         super().__init__(default_page, default_page_name)
@@ -49,6 +50,9 @@ class AutomatedWebPanel(WebPanel):
     
     def click(self, by, value, callback=None):
         self.call("click", by, value, callback=callback)
+        
+    def hover(self, by, value, callback=None):
+        self.call("hover", by, value, callback=callback)
         
     def set_value(self, by, value, text, callback=None):
         self.call("setValue", by, value, text, callback=callback)
