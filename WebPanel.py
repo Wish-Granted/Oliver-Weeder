@@ -34,7 +34,7 @@ class WebPanel(QWidget):
         self.toolbar.addWidget(self.forward_button)
         self.toolbar.addStretch()
         self.toolbar.addWidget(self.return_to_default_page)
-        self.toolbar.addWidget(self.save_html_button) if True else ... #
+        self.toolbar.addWidget(self.save_html_button) if False else ...
         self.toolbar.addStretch()
         self.toolbar.addWidget(self.reload_button)
 

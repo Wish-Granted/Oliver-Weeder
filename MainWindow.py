@@ -37,7 +37,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self.central_widget)
         
     def on_login_succeeded(self):
-        self.login_panel.hide() # hiding instead of deleting prevents the duplicate window popup somtimes?
+        self.login_panel.hide()
         
         self.menu_thirds = QHBoxLayout()
 
@@ -58,7 +58,7 @@ class MainWindow(QMainWindow):
         self.weed_selected = QHBoxLayout()
         self.weed_selected_prompt1 = QLabel("Highlight a barcode and press ")
         self.change_weed_selected_keybind = construct_button(f"  {self.listener.keybind}  ", self.change_keybind, "Change keybind")
-        self.change_weed_selected_keybind.setStyleSheet("QPushButton { padding: 0px; margin: 0px; }")
+        self.change_weed_selected_keybind.setStyleSheet("QPushButton { padding-top: 7px; padding-bottom: 5px; margin: 0px}")
         self.weed_selected_prompt2 = QLabel(" to return and weed")
         self.weed_selected.addWidget(self.weed_selected_prompt1)
         self.weed_selected.addWidget(self.change_weed_selected_keybind)
@@ -175,9 +175,10 @@ class MainWindow(QMainWindow):
             nonlocal item_information
             if not results["image_src"]:
                 item_information = results
-                self.circulation_desk.return_item_and_get_info(barcode, lambda results: weed_item(results))
                 if second_try:
                     show_error(self, "Item does not exist")
+                    return
+                self.circulation_desk.return_item_and_get_info(barcode, lambda results: weed_item(results, second_try=True))
                 return
             if not second_try:
                 item_information = results
