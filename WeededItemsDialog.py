@@ -2,6 +2,8 @@ from PySide6.QtWidgets import QDialog, QLineEdit, QTableWidget, QTableWidgetItem
 from PySide6.QtGui import QColor
 from PySide6.QtCore import Qt
 
+from datetime import datetime
+
 from WidgetConstructor import construct_button
 
 from WeededItemRepository import WeededItemRepository
@@ -55,11 +57,14 @@ class WeededItemsDialog(QDialog):
         for r, row in enumerate(rows):
             for c, key in enumerate(keys):
                 value = row.get(key)
+                if value and "date" in key:
+                    value = datetime.fromisoformat(value).strftime("%d/%m/%Y %H:%M:%S")
                 item = QTableWidgetItem()
                 item.setData(Qt.DisplayRole, "" if value is None else value)
                 self.table.setItem(r, c, item)
 
         self.table.setSortingEnabled(True)
+        self.table.sortItems(5, Qt.DescendingOrder)
         self.filter_table("")
 
     def filter_table(self, text):
