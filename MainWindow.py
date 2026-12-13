@@ -163,6 +163,7 @@ class MainWindow(QMainWindow):
         self.return_and_weed_item(barcode, lambda results: print(results))
 
     def return_and_weed_item(self, barcode, callback=None):
+        item_information = {}
         if not self.circulation_desk.return_ready or not self.weed_management.weeding_ready:
             show_error(self, "Please wait for the oliver pages to load")
             return
@@ -170,12 +171,19 @@ class MainWindow(QMainWindow):
         def return_item():
             self.circulation_desk.return_item_and_get_info(barcode, lambda results: weed_item(results))
 
-        def weed_item(results):
+        def weed_item(results, second_try = False):
+            nonlocal item_information
             if not results["image_src"]:
-                print(results)
-                show_error(self, "Item does not exist")
+                item_information = results
+                self.circulation_desk.return_item_and_get_info(barcode, lambda results: weed_item(results))
+                if second_try:
+                    show_error(self, "Item does not exist")
                 return
-            self.weed_management.append_weed_input_text(barcode, lambda ok: log_item_details(results))
+            if not second_try:
+                item_information = results
+            elif second_try:
+                item_information["image_src"] = results["image_src"]
+            self.weed_management.append_weed_input_text(barcode, lambda ok: log_item_details(item_information))
 
         def log_item_details(results):
             self.last_returned_barcode.setText(results["barcode"])
