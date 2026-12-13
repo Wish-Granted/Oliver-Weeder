@@ -83,10 +83,16 @@ class CirculationDeskPanel(AutomatedWebPanel):
     def return_item_and_get_info(self, barcode, callback, timeout_ms=10000):
         def after_count(before):
             def on_row_added(status):
-                if status != "done":
-                    callback(None)   # timeout, error, lost
+                if status != 'done':
                     return
-                self.get_last_returned_information(callback)
+                def after_hover(ok):
+                    self.wait_for(
+                        self.BY_XPATH, self.LAST_RETURNED_IMAGE_SRC_XPATH,
+                        lambda s: self.get_last_returned_information(callback),
+                        self.WAIT_FOR_IMAGE_READY, timeout_ms=1000,
+                    )
+
+                self.hover(self.BY_XPATH, self.LAST_RETURNED_IMAGE_SRC_XPATH, after_hover)
 
             # wait for the row count to exceed the old one
             self.return_item(barcode, lambda ok: self.wait_for(self.BY_XPATH, self.ROWS_XPATH, on_row_added, self.WAIT_FOR_COUNT_ABOVE, timeout_ms, extra=before))
