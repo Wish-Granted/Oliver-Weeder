@@ -1,8 +1,10 @@
-from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit
+from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit, QCheckBox
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 
 from datetime import datetime
+
+import sys
 
 from OliverLoginPanel import OliverLoginPanel
 from CirculationDeskPanel import CirculationDeskPanel
@@ -77,6 +79,9 @@ class MainWindow(QMainWindow):
         self.confirm_manual_weed = construct_button("Enter", lambda: self.return_and_weed_item(self.barcode_input.text()), "Return and weed inputted barcode")
         self.manual_barcode_input.addWidget(self.barcode_input)
         self.manual_barcode_input.addWidget(self.confirm_manual_weed)
+        
+        self.always_on_top = QCheckBox("Always on top")
+        self.always_on_top.checkStateChanged.connect(self.set_always_on_top)
 
         self.column2.addStretch(2)
         self.column2.addLayout(self.weed_selected, 1)
@@ -86,7 +91,10 @@ class MainWindow(QMainWindow):
         self.column2.setAlignment(self.weed_upload, Qt.AlignmentFlag.AlignHCenter)
         self.column2.addStretch(1)
         self.column2.addLayout(self.manual_barcode_input, 1)
-        self.column2.setAlignment(self.weed_upload, Qt.AlignmentFlag.AlignHCenter)
+        self.column2.setAlignment(self.manual_barcode_input, Qt.AlignmentFlag.AlignHCenter)
+        self.column2.addStretch(1)
+        self.column2.addWidget(self.always_on_top, 1)
+        self.column2.setAlignment(self.always_on_top, Qt.AlignmentFlag.AlignHCenter)
         self.column2.addStretch(2)
         
         self.menu_thirds.addLayout(self.column2, 15)
@@ -209,6 +217,20 @@ class MainWindow(QMainWindow):
         if not self.circulation_desk.return_ready or not self.weed_management.weeding_ready:
             show_error(self, "Please wait for the oliver pages to load")
             return
+
+    def set_always_on_top(self, state):
+        on_top = state == Qt.CheckState.Checked
+
+        if sys.platform == "darwin":
+            import objc
+            from AppKit import NSView, NSFloatingWindowLevel, NSNormalWindowLevel
+
+            view = objc.objc_object(c_void_p=int(self.winId()))
+            window = view.window()
+            window.setLevel_(NSFloatingWindowLevel if on_top else NSNormalWindowLevel)
+        else:
+            self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, on_top)
+            self.show()
 
     def do_view_all_weeded_items(self):
         self.weeded_items_dialog = WeededItemsDialog(self, self.weeded_item_repository)
