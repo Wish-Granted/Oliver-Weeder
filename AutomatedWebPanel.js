@@ -157,7 +157,27 @@
         if (element.tagName != "IMG") return null;
 
         return element.src;
-    }
+    };
+
+    const remove = (by, value) => {
+        const element = find(by, value);
+        if (!element) return null;
+        
+        element.remove()
+
+        return true
+    };
+
+    const removeAll = (by, value) => {
+        const elements = findAll(by, value);
+        if (!elements) return null;
+        
+        elements.forEach(element => {
+            element.remove()
+        });
+
+        return true
+    };
 
     const results = {};
     const timers = {};
@@ -209,5 +229,5 @@
         delete results[token];
     };
 
-    window.AutomatedWebPanel = { find, findAll, count, exists, click, hover, setValue, pressEnter, typeAndEnter, selectByValue, getText, getImageSrc, wait, poll, clear };
+    window.AutomatedWebPanel = { find, findAll, count, exists, click, hover, setValue, pressEnter, typeAndEnter, selectByValue, getText, getImageSrc, remove, removeAll, wait, poll, clear };
 })();
