@@ -15,6 +15,7 @@ class CirculationDeskPanel(AutomatedWebPanel):
     LAST_RETURNED_DATE_LOANED_XPATH = '//*[@id="returnsTable"]/tbody/tr[2]/td[6]/div'
     LAST_RETURNED_DATE_DUE_XPATH = '//*[@id="returnsTable"]/tbody/tr[2]/td[7]/div'
     ROWS_XPATH = '//*[@id="returnsTable"]/tbody/tr'
+    IGNORE_DUPLICATE_WINDOW_WARNING_ID = "dialogButton_Ignore"
     
     def __init__(self):
         super().__init__(self.CIRCULATION_DESK_URL, "Circulation Desk")
@@ -26,7 +27,8 @@ class CirculationDeskPanel(AutomatedWebPanel):
     def on_page_loaded(self, ok):
         #add check for duplicate window warning
         self.wait_for(self.BY_XPATH, self.RETURN_MODE_XPATH, lambda ok: self.click(self.BY_XPATH, self.RETURN_MODE_XPATH, lambda ok: self.set_return_ready(ok)), self.WAIT_FOR_ELEMENT_CLICKABLE)
-        self.wait_for(self.BY_XPATH, self.SHOW_MORE_XPATH, lambda ok: self.click(self.BY_XPATH, self.SHOW_MORE_XPATH, lambda ok: print(f"Show more rows clicked: {ok}")), self.WAIT_FOR_ELEMENT_CLICKABLE, poll_ms=25)        
+        self.wait_for(self.BY_XPATH, self.SHOW_MORE_XPATH, lambda ok: self.click(self.BY_XPATH, self.SHOW_MORE_XPATH, lambda ok: print(f"Show more rows clicked: {ok}")), self.WAIT_FOR_ELEMENT_CLICKABLE, poll_ms=25) 
+        self.wait_for(self.BY_ID, self.IGNORE_DUPLICATE_WINDOW_WARNING_ID, lambda ok: self.click(self.BY_ID, self.IGNORE_DUPLICATE_WINDOW_WARNING_ID, lambda ok: print(f"Duplicate window warning clicked: {ok}")), self.WAIT_FOR_ELEMENT_CLICKABLE)       
         
     def return_item(self, barcode, callback=None):
         self.type_and_enter(self.BY_ID, self.BARCODE_INPUT_ID, f"{barcode}", callback)
