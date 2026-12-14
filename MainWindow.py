@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit, QCheckBox, QSizePolicy
+from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit, QCheckBox, QFileDialog
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QPixmap
 
@@ -23,7 +23,11 @@ from WeededItemsDialog import WeededItemsDialog
 
 from BrowserProfile import request_image_download
 
+from UploadFileDialog import UploadFileDialog
+
 class MainWindow(QMainWindow):
+    is_upload_file_dialog_open = False
+    
     def __init__(self, weeded_item_repository: WeededItemRepository):
         super().__init__()
         self.weeded_item_repository = weeded_item_repository
@@ -70,7 +74,7 @@ class MainWindow(QMainWindow):
 
         self.weed_upload = QHBoxLayout()
         self.weed_upload_prompt = QLabel("Weed a bunch of items at once:")
-        self.upload_file = construct_button(f"Upload file", self.do_weed_upload, "Change keybind")
+        self.upload_file = construct_button(f"Upload file", self.do_weed_upload, "Upload a file containing barcodes for weeding")
         self.weed_upload.addWidget(self.weed_upload_prompt)
         self.weed_upload.addWidget(self.upload_file)
 
@@ -184,10 +188,13 @@ class MainWindow(QMainWindow):
         barcode = copy_selected_text()
         self.return_and_weed_item(barcode, lambda results: print(results))
 
-    def return_and_weed_item(self, barcode, callback=None):
+    def return_and_weed_item(self, barcode, callback=None, show_errors=True):
         item_information = {}
         if not self.circulation_desk.return_ready or not self.weed_management.weeding_ready:
-            show_error(self, "Please wait for the oliver pages to load")
+            if show_errors:
+                show_error(self, "Please wait for the oliver pages to load")
+            if callback:
+                callback(None)
             return
 
         def return_item():
@@ -198,7 +205,10 @@ class MainWindow(QMainWindow):
             if not results["image_src"]:
                 item_information = results
                 if second_try:
-                    show_error(self, "Item does not exist")
+                    if show_errors:
+                        show_error(self, "Item does not exist")
+                    if callback:
+                        callback(None)
                     return
                 self.circulation_desk.return_item_and_get_info(barcode, lambda results: weed_item(results, second_try=True))
                 return
@@ -239,6 +249,21 @@ class MainWindow(QMainWindow):
         if not self.circulation_desk.return_ready or not self.weed_management.weeding_ready:
             show_error(self, "Please wait for the oliver pages to load")
             return
+
+        if self.is_upload_file_dialog_open:
+            self.upload_file_dialog.showNormal()
+            self.upload_file_dialog.raise_() 
+            return
+        
+        file_path, _ = QFileDialog.getOpenFileName(self, "Select a file that contains oliver numbers", "", "Text and CSV Files (*.txt *.csv)")
+        
+        if not file_path:
+            return
+        
+        self.upload_file_dialog = UploadFileDialog(self, file_path)
+        self.is_upload_file_dialog_open = True
+        self.upload_file_dialog.finished.connect(lambda: setattr(self, "is_upload_file_dialog_open", False))
+        self.upload_file_dialog.show()
 
     def set_always_on_top(self, state):
         on_top = state == Qt.CheckState.Checked
