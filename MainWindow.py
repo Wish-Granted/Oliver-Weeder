@@ -59,8 +59,7 @@ class MainWindow(QMainWindow):
 
         self.weed_selected = QHBoxLayout()
         self.weed_selected_prompt1 = QLabel("Highlight a barcode and press ")
-        self.change_weed_selected_keybind = construct_button(f"  {self.listener.keybind}  ", self.change_keybind, "Change keybind")
-        self.change_weed_selected_keybind.setStyleSheet("QPushButton { padding-top: 7px; padding-bottom: 5px; margin: 0px}")
+        self.change_weed_selected_keybind = construct_button(f"{self.listener.keybind}", self.change_keybind, "Change keybind")
         self.weed_selected_prompt2 = QLabel(" to return and weed")
         self.weed_selected.addWidget(self.weed_selected_prompt1)
         self.weed_selected.addWidget(self.change_weed_selected_keybind)
