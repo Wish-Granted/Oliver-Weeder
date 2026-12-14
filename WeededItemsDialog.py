@@ -17,7 +17,7 @@ class WeededItemsDialog(QDialog):
     def __init__(self, parent, weeded_items_repository: WeededItemRepository):
         super().__init__(parent)
 
-        self.setWindowTitle("QTableWidget search example")
+        self.setWindowTitle("Weeded Items")
         self.resize(750, 400)
 
         self.search_box = QLineEdit()

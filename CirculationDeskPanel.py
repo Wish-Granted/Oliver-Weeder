@@ -91,7 +91,7 @@ class CirculationDeskPanel(AutomatedWebPanel):
                     self.wait_for(
                         self.BY_XPATH, self.LAST_RETURNED_IMAGE_SRC_XPATH,
                         lambda s: self.get_last_returned_information(callback),
-                        self.WAIT_FOR_IMAGE_READY, timeout_ms=1000,
+                        self.WAIT_FOR_IMAGE_READY, timeout_ms=500,
                     )
 
                 self.hover(self.BY_XPATH, self.LAST_RETURNED_IMAGE_SRC_XPATH, after_hover)
