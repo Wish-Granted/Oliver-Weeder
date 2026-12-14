@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QWidget, QProgressBar, QVBoxLayout, QHBoxLayout, QFileDialog
+from PySide6.QtWidgets import QWidget, QProgressBar, QVBoxLayout, QHBoxLayout
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebEngineCore import QWebEnginePage
 from PySide6.QtCore import QUrl
@@ -34,7 +34,10 @@ class WebPanel(QWidget):
         self.toolbar.addWidget(self.forward_button)
         self.toolbar.addStretch()
         self.toolbar.addWidget(self.return_to_default_page)
-        self.toolbar.addWidget(self.save_html_button) if False else ...
+        self.devtools_view = None
+        if True:
+            self.devtools_button = construct_button("DevTools", self.open_devtools, "Open DevTools")
+            self.toolbar.addWidget(self.devtools_button)
         self.toolbar.addStretch()
         self.toolbar.addWidget(self.reload_button)
 
@@ -60,16 +63,12 @@ class WebPanel(QWidget):
             
     def reload(self):
         self.browser.triggerAction(QWebEnginePage.WebAction.Reload)
-
-    def save_html(self, html):
-        # Open the save dialog once the HTML is ready
-        file_path, _ = QFileDialog.getSaveFileName(
-            self,
-            "Save Page HTML",
-            "page.html",
-            "HTML Files (*.html *.htm);;All Files (*)"
-        )
-        
-        if file_path:
-            with open(file_path, "w", encoding="utf-8") as file:
-                file.write(html)
+                
+    def open_devtools(self):
+        if self.devtools_view is None:
+            self.devtools_view = QWebEngineView()
+            self.devtools_view.setWindowTitle("DevTools")
+            self.devtools_view.resize(1000, 700)
+            self.browser.setDevToolsPage(self.devtools_view.page())
+        self.devtools_view.show()
+        self.devtools_view.raise_()
