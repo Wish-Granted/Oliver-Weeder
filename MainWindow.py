@@ -1,5 +1,5 @@
-from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit, QCheckBox
-from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit, QCheckBox, QSizePolicy
+from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QPixmap
 
 from datetime import datetime
@@ -20,6 +20,8 @@ from MessagePopup import show_error
 
 from WeededItemRepository import WeededItemRepository
 from WeededItemsDialog import WeededItemsDialog
+
+from BrowserProfile import request_image_download
 
 class MainWindow(QMainWindow):
     def __init__(self, weeded_item_repository: WeededItemRepository):
@@ -98,8 +100,19 @@ class MainWindow(QMainWindow):
         
         self.menu_thirds.addLayout(self.column2, 15)
         
-        self.column3 = QVBoxLayout()
-        self.column3.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+        self.column3 = QHBoxLayout()
+        self.column3.addStretch(1)
+        
+        self.last_returned_image_placeholder = QPixmap("resource_image_placeholder.png")
+        self.last_returned_image = QLabel()
+        self.last_returned_image.setPixmap(self.last_returned_image_placeholder)
+        self.last_returned_image.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.last_returned_image.setFixedSize(150, 150)
+        
+        self.column3.addWidget(self.last_returned_image)
+        
+        self.last_returned_item_info = QVBoxLayout()
+        self.last_returned_item_info.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
         self.last_returned_prompt = QLabel("Last returned item:")
         new_font = self.last_returned_prompt.font()
@@ -113,28 +126,30 @@ class MainWindow(QMainWindow):
         self.last_returned_borrower = QLabel("...")
         self.view_all_weeded_items = construct_button("View all weeded items", self.do_view_all_weeded_items, "View all previously weeded items in a new window")
 
-        self.column3.addStretch(2)
-        self.column3.addWidget(self.last_returned_prompt)
-        self.column3.setAlignment(self.last_returned_prompt, Qt.AlignmentFlag.AlignRight)
-        self.column3.addStretch(1)
-        self.column3.addWidget(self.last_returned_barcode_prompt)
-        self.column3.setAlignment(self.last_returned_barcode_prompt, Qt.AlignmentFlag.AlignRight)
-        self.column3.addWidget(self.last_returned_barcode)
-        self.column3.setAlignment(self.last_returned_barcode, Qt.AlignmentFlag.AlignRight)
-        self.column3.addStretch(1)
-        self.column3.addWidget(self.last_returned_title_prompt)
-        self.column3.setAlignment(self.last_returned_title_prompt, Qt.AlignmentFlag.AlignRight)
-        self.column3.addWidget(self.last_returned_title)
-        self.column3.setAlignment(self.last_returned_title, Qt.AlignmentFlag.AlignRight)
-        self.column3.addStretch(1)
-        self.column3.addWidget(self.last_returned_borrower_prompt)
-        self.column3.setAlignment(self.last_returned_borrower_prompt, Qt.AlignmentFlag.AlignRight)
-        self.column3.addWidget(self.last_returned_borrower)
-        self.column3.setAlignment(self.last_returned_borrower, Qt.AlignmentFlag.AlignRight)
-        self.column3.addStretch(2)
-        self.column3.addWidget(self.view_all_weeded_items)
-        self.column3.setAlignment(self.view_all_weeded_items, Qt.AlignmentFlag.AlignRight)
-        self.column3.addStretch(2)
+        self.last_returned_item_info.addStretch(2)
+        self.last_returned_item_info.addWidget(self.last_returned_prompt)
+        self.last_returned_item_info.setAlignment(self.last_returned_prompt, Qt.AlignmentFlag.AlignRight)
+        self.last_returned_item_info.addStretch(1)
+        self.last_returned_item_info.addWidget(self.last_returned_barcode_prompt)
+        self.last_returned_item_info.setAlignment(self.last_returned_barcode_prompt, Qt.AlignmentFlag.AlignRight)
+        self.last_returned_item_info.addWidget(self.last_returned_barcode)
+        self.last_returned_item_info.setAlignment(self.last_returned_barcode, Qt.AlignmentFlag.AlignRight)
+        self.last_returned_item_info.addStretch(1)
+        self.last_returned_item_info.addWidget(self.last_returned_title_prompt)
+        self.last_returned_item_info.setAlignment(self.last_returned_title_prompt, Qt.AlignmentFlag.AlignRight)
+        self.last_returned_item_info.addWidget(self.last_returned_title)
+        self.last_returned_item_info.setAlignment(self.last_returned_title, Qt.AlignmentFlag.AlignRight)
+        self.last_returned_item_info.addStretch(1)
+        self.last_returned_item_info.addWidget(self.last_returned_borrower_prompt)
+        self.last_returned_item_info.setAlignment(self.last_returned_borrower_prompt, Qt.AlignmentFlag.AlignRight)
+        self.last_returned_item_info.addWidget(self.last_returned_borrower)
+        self.last_returned_item_info.setAlignment(self.last_returned_borrower, Qt.AlignmentFlag.AlignRight)
+        self.last_returned_item_info.addStretch(2)
+        self.last_returned_item_info.addWidget(self.view_all_weeded_items)
+        self.last_returned_item_info.setAlignment(self.view_all_weeded_items, Qt.AlignmentFlag.AlignRight)
+        self.last_returned_item_info.addStretch(2)
+        
+        self.column3.addLayout(self.last_returned_item_info)
 
         self.menu_thirds.addLayout(self.column3, 15)
         self.menu_thirds.addStretch(1)
@@ -207,6 +222,14 @@ class MainWindow(QMainWindow):
                 date_weeded = datetime.now().isoformat(),
                 image_src = results["image_src"]
             )
+
+            def on_image_saved(path):
+                if path is None:
+                    return
+                pixmap = QPixmap(str(path))
+                self.last_returned_image.setPixmap(pixmap.scaled(self.last_returned_image.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+
+            request_image_download(self.circulation_desk.browser, QUrl(results["image_src"]), f"{results['title']}.jpg", on_image_saved)
 
             callback(results) if callback else None
 
