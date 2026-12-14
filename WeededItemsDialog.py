@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import QDialog, QLineEdit, QTableWidget, QTableWidgetItem, QAbstractItemView, QHeaderView, QLabel, QVBoxLayout, QHBoxLayout
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtCore import Qt
 
 from datetime import datetime
@@ -8,8 +8,10 @@ from WidgetConstructor import construct_button
 
 from WeededItemRepository import WeededItemRepository
 
+from BrowserProfile import IMAGE_DIR
+
 class WeededItemsDialog(QDialog):
-    HEADERS = ["Barcode", "Title", "Borrower", "Date Loaned", "Date Due", "Date Weeded"]
+    HEADERS = ["Image", "Barcode", "Title", "Borrower", "Date Loaned", "Date Due", "Date Weeded"]
     HIGHLIGHT = QColor(255, 235, 130)
 
     def __init__(self, parent, weeded_items_repository: WeededItemRepository):
@@ -37,13 +39,19 @@ class WeededItemsDialog(QDialog):
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-
+        
         self.status = QLabel()
+        self.clear_history = construct_button("Clear history", weeded_items_repository.clear_weeded_items, "Clear weeded item history")
+        
+        self.footer = QHBoxLayout()
+        self.footer.addWidget(self.status)
+        self.footer.addStretch(1)
+        self.footer.addWidget(self.clear_history)
 
         layout = QVBoxLayout(self)
         layout.addLayout(self.toolbar)
         layout.addWidget(self.table)
-        layout.addWidget(self.status)
+        layout.addLayout(self.footer)
 
         self.load_data(weeded_items_repository.get_all_weeded_items())
         
@@ -52,19 +60,25 @@ class WeededItemsDialog(QDialog):
         self.table.setSortingEnabled(False)
         self.table.setRowCount(len(rows))
 
-        keys = ["barcode", "title", "borrower", "date_loaned", "date_due", "date_weeded"]
+        keys = ["image", "barcode", "title", "borrower", "date_loaned", "date_due", "date_weeded"]
 
         for r, row in enumerate(rows):
             for c, key in enumerate(keys):
                 value = row.get(key)
-                if value and "date" in key:
-                    value = datetime.fromisoformat(value).strftime("%d/%m/%Y %H:%M:%S")
                 item = QTableWidgetItem()
+                if key == "image":
+                    pixmap = QPixmap(str(IMAGE_DIR / row.get("title"))).scaled(100, 100, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                    item.setData(Qt.ItemDataRole.DecorationRole, pixmap)
+                    self.table.setItem(r, c, item)
+                    self.table.setRowHeight(r, 100)
+                    continue
+                elif value and "date" in key:
+                    value = datetime.fromisoformat(value).strftime("%d/%m/%Y %H:%M:%S")
                 item.setData(Qt.DisplayRole, "" if value is None else value)
                 self.table.setItem(r, c, item)
 
         self.table.setSortingEnabled(True)
-        self.table.sortItems(5, Qt.DescendingOrder)
+        self.table.sortItems(6, Qt.DescendingOrder)
         self.filter_table("")
 
     def filter_table(self, text):
