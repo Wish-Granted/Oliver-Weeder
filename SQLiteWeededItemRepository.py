@@ -35,7 +35,7 @@ class SQLiteWeededItemRepository(WeededItemRepository):
 
     def get_weeded_item(self, weed_id: int) -> dict | None:
         with self.connect() as conn:
-            row = conn.execute("SELECT * FROM WeededItems WHERE id = ?", (str(weed_id),)).fetchone()
+            row = conn.execute("SELECT * FROM WeededItems WHERE id = ?", (weed_id)).fetchone()
             return dict(row) if row else None
 
     def add_weeded_item(self, barcode, title, borrower, date_loaned, date_due, date_weeded, image_src):
@@ -45,7 +45,7 @@ class SQLiteWeededItemRepository(WeededItemRepository):
 
     def get_last_weeded_item(self) -> dict | None:
         with self.connect() as conn:
-            row = conn.execute("SELECT * FROM WeededItems",).fetchone()
+            row = conn.execute("SELECT * FROM WeededItems ORDER BY id DESC LIMIT 1",).fetchone()
         if not row:
             return None
         return {
@@ -53,6 +53,7 @@ class SQLiteWeededItemRepository(WeededItemRepository):
             "title": row["title"],
             "borrower": row["borrower"],
             "date_loaned": row["date_loaned"],
+            "date_due": row["date_due"],
             "date_weeded": row["date_weeded"],
             "image_src": row["image_src"],
         }
