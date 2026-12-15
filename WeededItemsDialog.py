@@ -12,6 +12,13 @@ from MessagePopup import ask
 
 from BrowserProfile import image_dir
 
+class DateItem(QTableWidgetItem):
+    # used for displaying date but sorting correctly using ISO string
+    def __lt__(self, other):
+        a = self.data(Qt.ItemDataRole.UserRole) or ""
+        b = other.data(Qt.ItemDataRole.UserRole) or ""
+        return a < b
+
 class WeededItemsDialog(QDialog):
     HEADERS = ["Image", "Barcode", "Title", "Borrower", "Date Loaned", "Date Due", "Date Weeded"]
     HIGHLIGHT = QColor(255, 235, 130)
@@ -36,12 +43,12 @@ class WeededItemsDialog(QDialog):
         
         self.table = QTableWidget(0, len(self.HEADERS))
         self.table.setHorizontalHeaderLabels(self.HEADERS)
-        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.table.setSelectionMode(QAbstractItemView.NoSelection)
-        self.table.setFocusPolicy(Qt.NoFocus)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         
         self.status = QLabel()
         self.clear_history = construct_button("Clear history", self.confirm_clear, "Clear weeded item history")
@@ -68,20 +75,26 @@ class WeededItemsDialog(QDialog):
         for r, row in enumerate(rows):
             for c, key in enumerate(keys):
                 value = row.get(key)
-                item = QTableWidgetItem()
                 if key == "image":
+                    item = QTableWidgetItem()
                     pixmap = QPixmap(str(image_dir() / row.get("title"))).scaled(100, 100, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
                     item.setData(Qt.ItemDataRole.DecorationRole, pixmap)
                     self.table.setItem(r, c, item)
                     self.table.setRowHeight(r, 100)
                     continue
-                elif value and "date" in key:
-                    value = datetime.fromisoformat(value).strftime("%d/%m/%Y %H:%M:%S")
-                item.setData(Qt.DisplayRole, "" if value is None else value)
+                elif "date" in key:
+                    item = DateItem()
+                    if value:
+                        item.setData(Qt.ItemDataRole.UserRole, value)
+                        value = datetime.fromisoformat(value).strftime("%d/%m/%Y %H:%M:%S")
+                else:
+                    item = QTableWidgetItem()
+                    
+                item.setData(Qt.ItemDataRole.DisplayRole, "" if value is None else value)
                 self.table.setItem(r, c, item)
 
         self.table.setSortingEnabled(True)
-        self.table.sortItems(6, Qt.DescendingOrder)
+        self.table.sortItems(6, Qt.SortOrder.DescendingOrder)
         self.filter_table("")
 
     def filter_table(self, text):
@@ -104,10 +117,10 @@ class WeededItemsDialog(QDialog):
                     continue
                 if terms and any(term in cell_text for term in terms):
                     cell.setBackground(self.HIGHLIGHT)
-                    cell.setForeground(Qt.black)
+                    cell.setForeground(Qt.GlobalColor.black)
                 else:
-                    cell.setData(Qt.BackgroundRole, None)
-                    cell.setData(Qt.ForegroundRole, None)
+                    cell.setData(Qt.ItemDataRole.BackgroundRole, None)
+                    cell.setData(Qt.ItemDataRole.ForegroundRole, None)
 
         self.status.setText(f"Showing {visible} of {self.table.rowCount()} rows")
         
