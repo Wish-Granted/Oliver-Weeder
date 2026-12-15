@@ -7,6 +7,8 @@ from PySide6.QtCore import QTimer
 
 from WebPanel import WebPanel
 
+from Resources import resource_path
+
 class AutomatedWebPanel(WebPanel):
     BY_ID = "id"
     BY_NAME = "name"
@@ -31,7 +33,7 @@ class AutomatedWebPanel(WebPanel):
     def initialise_script(self):
         script = QWebEngineScript()
         script.setName("AutomatedWebPanel")
-        script.setSourceCode(Path("AutomatedWebPanel.js").read_text(encoding="utf-8"))
+        script.setSourceCode(resource_path("AutomatedWebPanel.js").read_text(encoding="utf-8"))
         script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
         script.setWorldId(self.WORLD)
         script.setRunsOnSubFrames(False)

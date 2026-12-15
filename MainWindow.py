@@ -25,6 +25,8 @@ from BrowserProfile import request_image_download
 
 from UploadFileDialog import UploadFileDialog
 
+from Resources import resource_path
+
 class MainWindow(QMainWindow):
     is_upload_file_dialog_open = False
     
@@ -49,7 +51,7 @@ class MainWindow(QMainWindow):
         
         self.menu_thirds = QHBoxLayout()
 
-        logo = QPixmap("oliver_weeder_logo.png")
+        logo = QPixmap(str(resource_path("oliver_weeder_logo.png")))
         column1 = QLabel()
         column1.setPixmap(logo)
         self.menu_thirds.addStretch(1)
@@ -107,7 +109,7 @@ class MainWindow(QMainWindow):
         self.column3 = QHBoxLayout()
         self.column3.addStretch(1)
         
-        self.last_returned_image_placeholder = QPixmap("resource_image_placeholder.png")
+        self.last_returned_image_placeholder = QPixmap(str(resource_path("resource_image_placeholder.png")))
         self.last_returned_image = QLabel()
         self.last_returned_image.setPixmap(self.last_returned_image_placeholder)
         self.last_returned_image.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
