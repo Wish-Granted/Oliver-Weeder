@@ -22,10 +22,10 @@ jobs:
             os: macos-latest        # Apple Silicon
             sep: ":"
             archive: OliverWeeder-macos.zip
-          - name: linux
-            os: ubuntu-latest
-            sep: ":"
-            archive: OliverWeeder-linux.tar.gz
+          # - name: linux
+          #   os: ubuntu-latest
+          #   sep: ":"
+          #   archive: OliverWeeder-linux.tar.gz
 
     steps:
       - uses: actions/checkout@v4
