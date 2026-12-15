@@ -1,6 +1,6 @@
 import sys
 import unicodedata
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, Signal, QSettings
 from PySide6.QtWidgets import QApplication, QLabel
 
 # macOS virtual key codes -> names (same naming as pynput's Key.<name>)
@@ -31,14 +31,14 @@ class KeyListener(QObject):
     key_pressed = Signal(str)
     keybind_pressed = Signal()
 
-    keybind = "f12"
-    
+    DEFAULT_KEYBIND = "f12"
     changing_keybind = False
 
     def __init__(self):
         super().__init__()
         self._monitors = []
         self._listener = None
+        self.keybind = QSettings().value("keybind", self.DEFAULT_KEYBIND, type=str)
 
     def start(self):
         if sys.platform == "darwin":

@@ -6,10 +6,10 @@ from KeyListener import KeyListener
 from WidgetConstructor import construct_button
 
 class EditKeybindDialog(QDialog):
-    def __init__(self, parent=None, current_keybind=KeyListener.keybind):
+    def __init__(self, parent=None, current_keybind=KeyListener.DEFAULT_KEYBIND):
         super().__init__(parent)
         
-        self.last_keystroke = KeyListener.keybind
+        self.last_keystroke = current_keybind
         
         self.setWindowTitle("Set Keybind")
         self.setFixedSize(300, 150)

@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit, QCheckBox, QFileDialog
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import Qt, QUrl, QSettings
 from PySide6.QtGui import QPixmap
 
 from datetime import datetime
@@ -177,8 +177,11 @@ class MainWindow(QMainWindow):
         
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.listener.keybind = dialog.last_keystroke
+            QSettings().setValue("keybind", self.listener.keybind)
+            self.change_weed_selected_keybind.setText(self.listener.keybind)
             print(f"Keybind changed to {self.listener.keybind}")
         
+        self.listener.key_pressed.disconnect(dialog.change_last_keystroke)
         self.listener.changing_keybind = False
 
     def weed_selected_text(self):
