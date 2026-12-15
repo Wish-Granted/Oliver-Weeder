@@ -188,7 +188,10 @@ class MainWindow(QMainWindow):
         if not self.circulation_desk.return_ready or not self.weed_management.weeding_ready:
             show_error(self, "Please wait for the oliver pages to load")
             return
-        barcode = copy_selected_text()
+        barcode = copy_selected_text().strip()
+        if not barcode:
+            show_error(self, "Selected text is empty")
+            return
         if barcode == "timeout":
             show_error(self, "Failed to get clipboard")
             return

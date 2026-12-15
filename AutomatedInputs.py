@@ -17,9 +17,9 @@ def copy_selected_text():
     while not pyperclip.paste():
         if time.perf_counter() - start >= 0.5:
             return "timeout"
-        pyperclip.paste()
+    barcode = pyperclip.paste()
     pyperclip.copy(old_clipboard)
-    return pyperclip.paste()
+    return barcode
 
 def control_or_command():
     if sys.platform == "darwin":
