@@ -57,12 +57,40 @@ jobs:
             --add-data "AutomatedWebPanel.js${{ matrix.sep }}."
             --add-data "oliver_weeder_logo.png${{ matrix.sep }}."
             --add-data "resource_image_placeholder.png${{ matrix.sep }}.")
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            # stable bundle ID so macOS permissions (Input Monitoring etc.) stay tied to the app
+            BUILD_CMD+=(--osx-bundle-identifier com.scbo.oliverweeder)
+          fi
           if [ "$RUNNER_OS" = "Linux" ]; then
             # pynput needs an X display even at build time
             xvfb-run -a "${BUILD_CMD[@]}"
           else
             "${BUILD_CMD[@]}"
           fi
+
+      # Signs with your certificate if the MACOS_CERT_P12 / MACOS_CERT_PASSWORD /
+      # MACOS_CERT_NAME secrets exist, otherwise falls back to ad-hoc signing.
+      - name: Sign (macOS)
+        if: runner.os == 'macOS'
+        env:
+          CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          CERT_NAME: ${{ secrets.MACOS_CERT_NAME }}
+        run: |
+          if [ -n "$CERT_P12" ]; then
+            echo "$CERT_P12" | base64 --decode > cert.p12
+            security create-keychain -p ci build.keychain
+            security default-keychain -s build.keychain
+            security unlock-keychain -p ci build.keychain
+            security import cert.p12 -k build.keychain -P "$CERT_PASSWORD" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
+            rm cert.p12
+            codesign --force --deep --sign "$CERT_NAME" dist/OliverWeeder.app
+          else
+            echo "No signing certificate secrets found, using ad-hoc signature"
+            codesign --force --deep --sign - dist/OliverWeeder.app
+          fi
+          codesign --verify --verbose dist/OliverWeeder.app
 
       - name: Package (Windows)
         if: runner.os == 'Windows'

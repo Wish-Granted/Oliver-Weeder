@@ -9,6 +9,23 @@ import time
 keyboard_controller = keyboard.Controller()
 
 def copy_selected_text():
+    if sys.platform == "darwin":
+        from AppKit import NSPasteboard, NSPasteboardTypeString
+        pb = NSPasteboard.generalPasteboard()
+        old = pb.stringForType_(NSPasteboardTypeString)
+        count = pb.changeCount()
+        with keyboard_controller.pressed(keyboard.Key.cmd):
+            keyboard_controller.tap("c")
+        start = time.perf_counter()
+        while pb.changeCount() == count:
+            if time.perf_counter() - start >= 0.5:
+                return "timeout"
+            time.sleep(0.01)
+        text = pb.stringForType_(NSPasteboardTypeString) or ""
+        pb.clearContents()
+        if old:
+            pb.setString_forType_(old, NSPasteboardTypeString)
+        return text
     old_clipboard = pyperclip.paste()
     pyperclip.copy("")
     with keyboard_controller.pressed(control_or_command()): 
