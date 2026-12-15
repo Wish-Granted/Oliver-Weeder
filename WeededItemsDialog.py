@@ -8,7 +8,9 @@ from WidgetConstructor import construct_button
 
 from WeededItemRepository import WeededItemRepository
 
-from BrowserProfile import IMAGE_DIR
+from MessagePopup import ask
+
+from BrowserProfile import image_dir
 
 class WeededItemsDialog(QDialog):
     HEADERS = ["Image", "Barcode", "Title", "Borrower", "Date Loaned", "Date Due", "Date Weeded"]
@@ -16,6 +18,7 @@ class WeededItemsDialog(QDialog):
 
     def __init__(self, parent, weeded_items_repository: WeededItemRepository):
         super().__init__(parent)
+        self.weeded_items_repository = weeded_items_repository
 
         self.setWindowTitle("Weeded Items")
         self.resize(750, 400)
@@ -41,7 +44,7 @@ class WeededItemsDialog(QDialog):
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         
         self.status = QLabel()
-        self.clear_history = construct_button("Clear history", weeded_items_repository.clear_weeded_items, "Clear weeded item history")
+        self.clear_history = construct_button("Clear history", self.confirm_clear, "Clear weeded item history")
         
         self.footer = QHBoxLayout()
         self.footer.addWidget(self.status)
@@ -107,3 +110,8 @@ class WeededItemsDialog(QDialog):
                     cell.setData(Qt.ForegroundRole, None)
 
         self.status.setText(f"Showing {visible} of {self.table.rowCount()} rows")
+        
+    def confirm_clear(self):
+        if ask(self, "Clear history", "Delete all weeded item history?"):
+            self.weeded_items_repository.clear_weeded_items()
+            self.load_data([])
