@@ -4,7 +4,7 @@ import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from PySide6.QtCore import QStandardPaths
+from PySide6.QtCore import QStandardPaths, QTimer
 from PySide6.QtWidgets import QApplication
 from PySide6.QtGui import QFont
 from MainWindow import MainWindow
@@ -36,8 +36,8 @@ if __name__ == "__main__":
     app.setOrganizationName("SCBO")
     app.setApplicationName("OliverWeeder")
     setup_logging(debug="--debug" in sys.argv)
-    ensure_mac_permissions()
     weeded_item_repository = SQLiteWeededItemRepository()
     window = MainWindow(weeded_item_repository)
     window.show()
+    QTimer.singleShot(1000, ensure_mac_permissions)
     sys.exit(app.exec())
