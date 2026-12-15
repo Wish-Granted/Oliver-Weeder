@@ -42,6 +42,7 @@ class UploadFileDialog(QDialog):
         self.header_selection = QComboBox()
         self.header_selection.currentIndexChanged.connect(self.on_header_selected)
         
+        self.cancel_weeding = construct_button("Cancel weeding", lambda: setattr(self, "cancelled", True), "Cancel in progress weeding")
         self.weed_barcodes = construct_button("Weed barcodes", self.weed_uploaded_barcodes, "Weed uploaded barcodes")
         self.upload_new_file = construct_button("Upload another file", self.upload_another_file, "Upload another file to weed")
         
@@ -61,6 +62,7 @@ class UploadFileDialog(QDialog):
         self.formatting.addWidget(self.header_selection, alignment=Qt.AlignmentFlag.AlignLeft)
         
         self.confirmation = QVBoxLayout()
+        self.confirmation.addWidget(self.cancel_weeding, alignment=Qt.AlignmentFlag.AlignRight)
         self.confirmation.addWidget(self.weed_barcodes, alignment=Qt.AlignmentFlag.AlignRight)
         self.confirmation.addWidget(self.upload_new_file, alignment=Qt.AlignmentFlag.AlignRight)
         
@@ -84,6 +86,7 @@ class UploadFileDialog(QDialog):
         self.formatting_prompt.setText(self.TXT_PROMPT if is_txt else self.CSV_PROMPT)
         self.separator_input.setVisible(is_txt)
         self.header_selection.setVisible(not is_txt)
+        self.cancel_weeding.setVisible(False)
     
     def on_separator_changed(self, text):
         self.table.clear()
@@ -202,10 +205,15 @@ class UploadFileDialog(QDialog):
         return targets
     
     def set_controls_enabled(self, enabled):
-        for widget in (self.weed_barcodes, self.upload_new_file, self.separator_input, self.header_selection, self.table.horizontalHeader()):
+        for widget in (self.upload_new_file, self.separator_input, self.header_selection, self.table.horizontalHeader()):
             widget.setEnabled(enabled)
     
     def weed_uploaded_barcodes(self):
+        for row in range(self.table.rowCount()):
+            for col in range(self.table.columnCount()):
+                if cell := self.table.item(row, col):
+                    cell.setData(Qt.BackgroundRole, None)
+                    cell.setData(Qt.ForegroundRole, None)
         self.targets = self.build_targets()
         if not self.targets:
             show_error(self, "No barcodes found")
@@ -214,23 +222,30 @@ class UploadFileDialog(QDialog):
         self.cancelled = False
         self.current_cell = None
         self.set_controls_enabled(False)
+        self.weed_barcodes.setVisible(False)
+        self.cancel_weeding.setVisible(True)
         self.weed_next(0)
 
     def weed_next(self, index, previous_failed=False):
-        if self.current_cell:
-            self.current_cell.setBackground(QBrush() if not previous_failed else Qt.red)
-            self.current_cell.setForeground(QBrush() if not previous_failed else Qt.black)
-
+        if self.current_cell and previous_failed:
+            self.current_cell.setBackground(Qt.red)
+            self.current_cell.setForeground(Qt.black)
+        
         if self.cancelled or index >= len(self.targets):
             self.set_controls_enabled(True)
-            if not self.cancelled:
-                msg = f"Weeded {len(self.targets) - len(self.failed)} items"
-                if self.failed:
-                    msg += f"\nFailed: {len(self.failed)} (in red)"
-                    show_error(self, msg)
-                    return
-                show_info(self, "Success", msg)
+            self.weed_barcodes.setVisible(True)
+            self.cancel_weeding.setVisible(False)
+            msg = f"Weeded {index - len(self.failed)} items"
+            if self.failed:
+                msg += f"\nFailed: {len(self.failed)} (in red)"
+                show_error(self, msg)
+                return
+            show_info(self, "Success", msg)
             return
+        
+        if self.current_cell:
+            self.current_cell.setBackground(QBrush())
+            self.current_cell.setForeground(QBrush())
 
         barcode, r, c = self.targets[index]
         self.current_cell = self.table.item(r, c)
