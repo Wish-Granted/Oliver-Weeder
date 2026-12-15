@@ -18,7 +18,16 @@ class WeedManagementPanel(AutomatedWebPanel):
 
     def on_page_loaded(self, ok):
         self.set_weeding_ready(ok)
-        self.wait_for(self.BY_ID, self.IGNORE_DUPLICATE_WINDOW_WARNING_ID, lambda ok: self.click(self.BY_ID, self.IGNORE_DUPLICATE_WINDOW_WARNING_ID, lambda ok: print(f"Duplicate window warning clicked: {ok}")), self.WAIT_FOR_ELEMENT_CLICKABLE)
+        self.wait_for(
+            self.BY_ID,
+            self.IGNORE_DUPLICATE_WINDOW_WARNING_ID,
+            lambda ok: self.click(
+                self.BY_ID, 
+                self.IGNORE_DUPLICATE_WINDOW_WARNING_ID, 
+                lambda ok: print(f"Duplicate window warning clicked: {ok}")
+                ) if ok == "done" else None, 
+            self.WAIT_FOR_ELEMENT_CLICKABLE
+            )
         self.remove(self.BY_XPATH, self.PAGE_HEADER_XPATH, lambda ok: print(f"Removed circulation desk header: {ok}"))
         self.click(self.BY_ID, self.SIDEBAR_VISIBILITY_TOGGLE_ID, lambda ok: print(f"Clicked sidebar visibility toggle: {ok}"))
     

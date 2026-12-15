@@ -20,6 +20,7 @@ class CirculationDeskPanel(AutomatedWebPanel):
     
     def __init__(self):
         super().__init__(self.CIRCULATION_DESK_URL, "Circulation Desk")
+        self.return_ready = False
         self.browser.loadFinished.connect(self.on_page_loaded)
 
     def set_return_ready(self, ok):
@@ -27,9 +28,37 @@ class CirculationDeskPanel(AutomatedWebPanel):
 
     def on_page_loaded(self, ok):
         #add check for duplicate window warning
-        self.wait_for(self.BY_XPATH, self.RETURN_MODE_XPATH, lambda ok: self.click(self.BY_XPATH, self.RETURN_MODE_XPATH, lambda ok: self.set_return_ready(ok)), self.WAIT_FOR_ELEMENT_CLICKABLE)
-        self.wait_for(self.BY_XPATH, self.SHOW_MORE_XPATH, lambda ok: self.click(self.BY_XPATH, self.SHOW_MORE_XPATH, lambda ok: print(f"Show more rows clicked: {ok}")), self.WAIT_FOR_ELEMENT_CLICKABLE, poll_ms=25) 
-        self.wait_for(self.BY_ID, self.IGNORE_DUPLICATE_WINDOW_WARNING_ID, lambda ok: self.click(self.BY_ID, self.IGNORE_DUPLICATE_WINDOW_WARNING_ID, lambda ok: print(f"Duplicate window warning clicked: {ok}")), self.WAIT_FOR_ELEMENT_CLICKABLE)       
+        self.wait_for(
+            self.BY_XPATH, 
+            self.RETURN_MODE_XPATH, 
+            lambda ok: self.click(
+                self.BY_XPATH, 
+                self.RETURN_MODE_XPATH, 
+                lambda ok: self.set_return_ready(True)
+                ) if ok == "done" else self.set_return_ready(False), 
+            self.WAIT_FOR_ELEMENT_CLICKABLE
+            )
+        self.wait_for(
+            self.BY_XPATH,
+            self.SHOW_MORE_XPATH, 
+            lambda ok: self.click(
+                self.BY_XPATH, 
+                self.SHOW_MORE_XPATH, 
+                lambda ok: print(f"Show more rows clicked: {ok}")
+                ) if ok == "done" else None, 
+            self.WAIT_FOR_ELEMENT_CLICKABLE, 
+            poll_ms=25
+            ) 
+        self.wait_for(
+            self.BY_ID, 
+            self.IGNORE_DUPLICATE_WINDOW_WARNING_ID, 
+            lambda ok: self.click(
+                self.BY_ID, 
+                self.IGNORE_DUPLICATE_WINDOW_WARNING_ID, 
+                lambda ok: print(f"Duplicate window warning clicked: {ok}")
+                ) if ok == "done" else None, 
+            self.WAIT_FOR_ELEMENT_CLICKABLE
+            )       
         self.remove(self.BY_XPATH, self.PAGE_HEADER_XPATH, lambda ok: print(f"Removed circulation desk header: {ok}"))
         
     def return_item(self, barcode, callback=None):
