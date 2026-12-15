@@ -47,6 +47,5 @@ def request_image_download(page, url, file_name, callback):
     file_path: Path = (image_dir() / file_name)
     if file_path.is_file():
         callback(file_path)
-        print("image already exists")
         return
     page.download(url, file_name)

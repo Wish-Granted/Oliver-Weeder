@@ -115,6 +115,7 @@ class CirculationDeskPanel(AutomatedWebPanel):
         def after_count(before):
             def on_row_added(status):
                 if status != 'done':
+                    callback(None)
                     return
                 def after_hover(ok):
                     self.wait_for(

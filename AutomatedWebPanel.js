@@ -10,7 +10,7 @@
                 case "id":
                     return document.getElementById(value);
                 case "name":
-                    return document.querySelector(`[name="${CSS.escape(value)}"]`);
+                    return document.getElementsByName(value)[0] ?? null;
                 case "css":
                     return document.querySelector(value);
                 case "xpath":
@@ -29,7 +29,7 @@
                     return el ? [el] : [];
                 }
                 case "name":
-                    return [...document.querySelectorAll(`[name="${CSS.escape(value)}"]`)];
+                    return [...document.getElementsByName(value)];
                 case "css":
                     return [...document.querySelectorAll(value)];
                 case "xpath": {

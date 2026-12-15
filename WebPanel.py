@@ -25,7 +25,6 @@ class WebPanel(QWidget):
             command = lambda: self.browser.setUrl(QUrl(default_page)),
             tooltip = f"Return to {return_to_default_label}"
         )
-        self.save_html_button = construct_button("Save html", lambda: self.view.page().toHtml(self.save_html), "Save the html of the current site")
         self.back_button = construct_button("◀", self.back, "Back")
         self.forward_button = construct_button("▶", self.forward, "Forward")
         self.reload_button = construct_button("⟳", self.reload, "Reload")
@@ -35,7 +34,7 @@ class WebPanel(QWidget):
         self.toolbar.addStretch()
         self.toolbar.addWidget(self.return_to_default_page)
         self.devtools_view = None
-        if True:
+        if False:
             self.devtools_button = construct_button("DevTools", self.open_devtools, "Open DevTools")
             self.toolbar.addWidget(self.devtools_button)
         self.toolbar.addStretch()

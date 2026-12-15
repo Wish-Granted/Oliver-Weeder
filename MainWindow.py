@@ -268,6 +268,8 @@ class MainWindow(QMainWindow):
         
         if not file_path:
             return
+        if file_path[-3:].lower() not in ("txt", "csv"):
+            show_error(self, "Invalid file type")
         
         self.upload_file_dialog = UploadFileDialog(self, file_path)
         self.is_upload_file_dialog_open = True
@@ -278,15 +280,22 @@ class MainWindow(QMainWindow):
         on_top = state == Qt.CheckState.Checked
 
         if sys.platform == "darwin":
-            import objc
-            from AppKit import NSView, NSFloatingWindowLevel, NSNormalWindowLevel
+            try:
+                import objc
+                from AppKit import NSFloatingWindowLevel, NSNormalWindowLevel
 
-            view = objc.objc_object(c_void_p=int(self.winId()))
-            window = view.window()
-            window.setLevel_(NSFloatingWindowLevel if on_top else NSNormalWindowLevel)
-        else:
-            self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, on_top)
-            self.show()
+                view = objc.objc_object(c_void_p=int(self.winId()))
+                window = view.window()
+                if window is None:
+                    raise RuntimeError("NSWindow not available yet")
+                window.setLevel_(NSFloatingWindowLevel if on_top else NSNormalWindowLevel)
+                return True
+            except Exception as e:
+                print(f"Native always-on-top failed, using Qt flag: {e}")
+        
+        # windows/ linux or mac fallback    
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, on_top)
+        self.show()
 
     def do_view_all_weeded_items(self):
         self.weeded_items_dialog = WeededItemsDialog(self, self.weeded_item_repository)

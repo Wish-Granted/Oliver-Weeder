@@ -32,11 +32,10 @@ class OliverLoginPanel(AutomatedWebPanel):
             self.browser.setUrl(QUrl(self.OLIVER_ADMIN_URL))
     
     def check_login_status(self, result):
-        logged_in = not result
-        if not logged_in:
+        if result: # not logged in
             print("loaded oliver corporation selection")
             self.select_scbo()
-        elif logged_in:
+        else: # logged in
             print("loaded oliver admin page")
             print("login successful")
             self.login_succeeded.emit()
