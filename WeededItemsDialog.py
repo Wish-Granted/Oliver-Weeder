@@ -67,7 +67,7 @@ class WeededItemsDialog(QDialog):
                 value = row.get(key)
                 item = QTableWidgetItem()
                 if key == "image":
-                    pixmap = QPixmap(str(IMAGE_DIR / row.get("title"))).scaled(100, 100, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                    pixmap = QPixmap(str(image_dir() / row.get("title"))).scaled(100, 100, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
                     item.setData(Qt.ItemDataRole.DecorationRole, pixmap)
                     self.table.setItem(r, c, item)
                     self.table.setRowHeight(r, 100)
