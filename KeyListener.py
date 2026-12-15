@@ -90,15 +90,3 @@ class KeyListener(QObject):
             self._monitors = []
         elif self._listener is not None:
             self._listener.stop()
-
-if __name__ == "__main__":
-    app = QApplication(sys.argv)
-    label = QLabel("Press any key...")
-    label.show()
-
-    listener = KeyListener()
-    listener.key_pressed.connect(lambda k: label.setText(f"Pressed: {k}"))
-    listener.start()
-    app.aboutToQuit.connect(listener.stop)
-
-    sys.exit(app.exec())
