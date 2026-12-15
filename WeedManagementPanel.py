@@ -1,5 +1,10 @@
 from AutomatedWebPanel import AutomatedWebPanel
 
+import logging
+from urllib.parse import urlsplit
+
+log = logging.getLogger(__name__)
+
 class WeedManagementPanel(AutomatedWebPanel):
     weeding_ready = False
     
@@ -24,12 +29,12 @@ class WeedManagementPanel(AutomatedWebPanel):
             lambda ok: self.click(
                 self.BY_ID, 
                 self.IGNORE_DUPLICATE_WINDOW_WARNING_ID, 
-                lambda ok: print(f"Duplicate window warning clicked: {ok}")
+                lambda ok: log.debug(f"Duplicate window warning clicked: {ok}")
                 ) if ok == "done" else None, 
             self.WAIT_FOR_ELEMENT_CLICKABLE
             )
-        self.remove(self.BY_XPATH, self.PAGE_HEADER_XPATH, lambda ok: print(f"Removed circulation desk header: {ok}"))
-        self.click(self.BY_ID, self.SIDEBAR_VISIBILITY_TOGGLE_ID, lambda ok: print(f"Clicked sidebar visibility toggle: {ok}"))
+        self.remove(self.BY_XPATH, self.PAGE_HEADER_XPATH, lambda ok: log.debug(f"Removed circulation desk header: {ok}"))
+        self.click(self.BY_ID, self.SIDEBAR_VISIBILITY_TOGGLE_ID, lambda ok: log.debug(f"Clicked sidebar visibility toggle: {ok}"))
     
     def get_weed_input_text(self, callback=None):
         self.get_text(self.BY_ID, "weedItemForm_barcodes", callback)

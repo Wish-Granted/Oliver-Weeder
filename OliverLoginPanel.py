@@ -2,6 +2,10 @@ from AutomatedWebPanel import AutomatedWebPanel
 
 from PySide6.QtCore import QUrl, Signal
 
+import logging
+
+log = logging.getLogger(__name__)
+
 class OliverLoginPanel(AutomatedWebPanel):
     login_succeeded = Signal() 
     
@@ -17,32 +21,31 @@ class OliverLoginPanel(AutomatedWebPanel):
 
     def on_page_loaded(self, ok):
         url = self.browser.url().toString()
-        print(url)
         if url == self.OLIVER_ADMIN_URL:
             self.exists(self.BY_NAME, "corporationAlias", self.check_login_status)
         elif url == self.BCE_LOGIN_URL:
-            print("loaded bce login") 
-            self.click(self.BY_XPATH, '//*[@id="logonForm"]/div[1]/div[1]/a', lambda ok: print(f"BCE clicked: {ok}"))
+            log.debug("loaded bce login") 
+            self.click(self.BY_XPATH, '//*[@id="logonForm"]/div[1]/div[1]/a', lambda ok: log.debug(f"BCE clicked: {ok}"))
         elif self.BCE_2FA_URL in url:
-            print("loaded bce 2fa or wrong password")
+            log.debug("loaded bce 2fa or wrong password")
         elif self.BCE_REDIRECT_URL in url:
-            print("redirecting")
+            log.debug("redirecting")
         else:
-            print("error, returning to login")
+            log.warning("error, returning to login")
             self.browser.setUrl(QUrl(self.OLIVER_ADMIN_URL))
     
     def check_login_status(self, result):
         if result: # not logged in
-            print("loaded oliver corporation selection")
+            log.debug("loaded oliver corporation selection")
             self.select_scbo()
         else: # logged in
-            print("loaded oliver admin page")
-            print("login successful")
+            log.debug("loaded oliver admin page")
+            log.debug("login successful")
             self.login_succeeded.emit()
     
     def select_scbo(self):
         self.select_by_value(self.BY_NAME, "corporationAlias", "SCBO", self.go_to_login) 
         
     def go_to_login(self, ok):
-        print(f"SCBO selected: {ok}")
-        self.click(self.BY_XPATH, "/html/body/div/div/div/form/span/button", lambda ok: print(f"GO clicked: {ok}"))
+        log.debug(f"SCBO selected: {ok}")
+        self.click(self.BY_XPATH, "/html/body/div/div/div/form/span/button", lambda ok: log.debug(f"GO clicked: {ok}"))

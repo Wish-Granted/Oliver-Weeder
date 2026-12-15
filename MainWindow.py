@@ -27,6 +27,11 @@ from UploadFileDialog import UploadFileDialog
 
 from Resources import resource_path
 
+import logging
+from urllib.parse import urlsplit
+
+log = logging.getLogger(__name__)
+
 class MainWindow(QMainWindow):
     is_upload_file_dialog_open = False
     
@@ -181,7 +186,6 @@ class MainWindow(QMainWindow):
             self.listener.keybind = dialog.last_keystroke
             QSettings().setValue("keybind", self.listener.keybind)
             self.change_weed_selected_keybind.setText(self.listener.keybind)
-            print(f"Keybind changed to {self.listener.keybind}")
         
         self.listener.key_pressed.disconnect(dialog.change_last_keystroke)
         self.listener.changing_keybind = False
@@ -293,7 +297,7 @@ class MainWindow(QMainWindow):
                 window.setLevel_(NSFloatingWindowLevel if on_top else NSNormalWindowLevel)
                 return True
             except Exception as e:
-                print(f"Native always-on-top failed, using Qt flag: {e}")
+                log.debug(f"Native always-on-top failed, using Qt flag: {e}")
         
         # windows/ linux or mac fallback    
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, on_top)

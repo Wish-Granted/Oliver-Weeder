@@ -1,5 +1,10 @@
 from AutomatedWebPanel import AutomatedWebPanel
 
+import logging
+from urllib.parse import urlsplit
+
+log = logging.getLogger(__name__)
+
 class CirculationDeskPanel(AutomatedWebPanel):
     return_ready = False
     
@@ -44,7 +49,7 @@ class CirculationDeskPanel(AutomatedWebPanel):
             lambda ok: self.click(
                 self.BY_XPATH, 
                 self.SHOW_MORE_XPATH, 
-                lambda ok: print(f"Show more rows clicked: {ok}")
+                lambda ok: log.debug(f"Show more rows clicked: {ok}")
                 ) if ok == "done" else None, 
             self.WAIT_FOR_ELEMENT_CLICKABLE, 
             poll_ms=25
@@ -55,11 +60,11 @@ class CirculationDeskPanel(AutomatedWebPanel):
             lambda ok: self.click(
                 self.BY_ID, 
                 self.IGNORE_DUPLICATE_WINDOW_WARNING_ID, 
-                lambda ok: print(f"Duplicate window warning clicked: {ok}")
+                lambda ok: log.debug(f"Duplicate window warning clicked: {ok}")
                 ) if ok == "done" else None, 
             self.WAIT_FOR_ELEMENT_CLICKABLE
             )       
-        self.remove(self.BY_XPATH, self.PAGE_HEADER_XPATH, lambda ok: print(f"Removed circulation desk header: {ok}"))
+        self.remove(self.BY_XPATH, self.PAGE_HEADER_XPATH, lambda ok: log.debug(f"Removed circulation desk header: {ok}"))
         
     def return_item(self, barcode, callback=None):
         self.type_and_enter(self.BY_ID, self.BARCODE_INPUT_ID, f"{barcode}", callback)
