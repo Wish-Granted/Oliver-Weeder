@@ -186,7 +186,10 @@ class MainWindow(QMainWindow):
             show_error(self, "Please wait for the oliver pages to load")
             return
         barcode = copy_selected_text()
-        self.return_and_weed_item(barcode, lambda results: print(results))
+        if barcode == "timeout":
+            show_error(self, "Failed to get clipboard")
+            return
+        self.return_and_weed_item(barcode)
 
     def return_and_weed_item(self, barcode, callback=None, show_errors=True):
         item_information = {}
