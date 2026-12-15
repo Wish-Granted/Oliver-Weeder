@@ -36,7 +36,7 @@ class UploadFileDialog(QDialog):
         
         self.separator_input = QLineEdit()
         self.separator_input.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        self.separator_input.setPlaceholderText(",")
+        self.separator_input.setPlaceholderText("\\n")
         self.separator_input.textEdited.connect(self.on_separator_changed)
         
         self.header_selection = QComboBox()
@@ -47,12 +47,12 @@ class UploadFileDialog(QDialog):
         self.upload_new_file = construct_button("Upload another file", self.upload_another_file, "Upload another file to weed")
         
         self.table = QTableWidget(0, 0)
-        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.table.setSelectionMode(QAbstractItemView.NoSelection)
-        self.table.setFocusPolicy(Qt.NoFocus)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().sectionClicked.connect(self.on_header_selected)
         self.table.setSortingEnabled(False)
         
@@ -90,8 +90,10 @@ class UploadFileDialog(QDialog):
     
     def on_separator_changed(self, text):
         self.table.clear()
+        if not self.data:
+            show_error(self, "No file loaded")
         if not text:
-            text = ","
+            text = "\n"
         text = (text.replace("\\t", "\t").replace("\\n", "\n").replace("\\r", "\r"))
         self.separator = text
         self.txt_parts = self.data.split(text)
@@ -124,7 +126,7 @@ class UploadFileDialog(QDialog):
 
                 if col == header_index:
                     cell.setBackground(self.HIGHLIGHT)
-                    cell.setForeground(Qt.black)
+                    cell.setForeground(Qt.GlobalColor.black)
                 else:
                     cell.setBackground(QBrush())
                     cell.setForeground(QBrush())
@@ -135,7 +137,7 @@ class UploadFileDialog(QDialog):
         self.table.setRowCount(0)
         self.table.setColumnCount(0)
         self.table.horizontalHeader().setVisible(True)
-        with open(self.file_path, mode="r", newline="", encoding="utf-8") as file:
+        with open(self.file_path, mode="r", newline="", encoding="utf-8-sig") as file:
             reader = csv.reader(file)
             self.rows = list(reader)
         
@@ -175,7 +177,7 @@ class UploadFileDialog(QDialog):
         self.table.horizontalHeader().setVisible(False)
         
         self.separator_input.setText("")
-        self.on_separator_changed(",")
+        self.on_separator_changed("\n")
 
     def upload_another_file(self):
         file_path, _ = QFileDialog.getOpenFileName(self, "Select a file that contains oliver numbers", "", "Text and CSV Files (*.txt *.csv)")
@@ -189,6 +191,8 @@ class UploadFileDialog(QDialog):
             self.load_txt()
         elif self.file_type == "csv":
             self.load_csv()
+        else:
+            show_error(self, "Invalid file type")
     
     def build_targets(self):
         targets = []
@@ -212,8 +216,8 @@ class UploadFileDialog(QDialog):
         for row in range(self.table.rowCount()):
             for col in range(self.table.columnCount()):
                 if cell := self.table.item(row, col):
-                    cell.setData(Qt.BackgroundRole, None)
-                    cell.setData(Qt.ForegroundRole, None)
+                    cell.setData(Qt.ItemDataRole.BackgroundRole, None)
+                    cell.setData(Qt.ItemDataRole.ForegroundRole, None)
         self.targets = self.build_targets()
         if not self.targets:
             show_error(self, "No barcodes found")
@@ -228,8 +232,8 @@ class UploadFileDialog(QDialog):
 
     def weed_next(self, index, previous_failed=False):
         if self.current_cell and previous_failed:
-            self.current_cell.setBackground(Qt.red)
-            self.current_cell.setForeground(Qt.black)
+            self.current_cell.setBackground(Qt.GlobalColor.red)
+            self.current_cell.setForeground(Qt.GlobalColor.black)
         
         if self.cancelled or index >= len(self.targets):
             self.set_controls_enabled(True)
@@ -260,6 +264,3 @@ class UploadFileDialog(QDialog):
             self.weed_next(index + 1, previous_failed)
 
         self._parent.return_and_weed_item(barcode, done, False)
-        
-    def get_txt_barcodes(self):
-        return [barcode.strip() for barcode in self.data.split(self.separator) if barcode.strip()]
