@@ -11,8 +11,6 @@ from MainWindow import MainWindow
 
 from SQLiteWeededItemRepository import SQLiteWeededItemRepository
 
-from MacPermissions import ensure_mac_permissions
-
 def setup_logging(debug=False):
     log_dir = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)) / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -36,7 +34,6 @@ if __name__ == "__main__":
     app.setOrganizationName("SCBO")
     app.setApplicationName("OliverWeeder")
     setup_logging(debug="--debug" in sys.argv)
-    ensure_mac_permissions()
     weeded_item_repository = SQLiteWeededItemRepository()
     window = MainWindow(weeded_item_repository)
     window.show()
