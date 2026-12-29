@@ -54,6 +54,7 @@ jobs:
           BUILD_CMD=(pyinstaller app.py
             --noconfirm --clean --windowed
             --name OliverWeeder
+            --osx-bundle-identifier au.scbo.oliverweeder
             --add-data "AutomatedWebPanel.js${{ matrix.sep }}."
             --add-data "oliver_weeder_logo.png${{ matrix.sep }}."
             --add-data "resource_image_placeholder.png${{ matrix.sep }}.")

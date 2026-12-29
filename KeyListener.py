@@ -1,4 +1,5 @@
 import sys
+import logging
 import unicodedata
 from PySide6.QtCore import QObject, Signal, QSettings
 from PySide6.QtWidgets import QApplication, QLabel
@@ -43,6 +44,12 @@ class KeyListener(QObject):
     def start(self):
         if sys.platform == "darwin":
             from AppKit import NSEvent, NSEventMaskKeyDown
+            from ApplicationServices import AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt
+
+            # Needed to see keys in other apps and to send Cmd+C to them.
+            # Shows the system prompt if access hasn't been granted.
+            if not AXIsProcessTrustedWithOptions({kAXTrustedCheckOptionPrompt: True}):
+                logging.getLogger(__name__).warning("Accessibility permission not granted")
 
             def global_handler(event):      # other apps
                 if self.changing_keybind:
