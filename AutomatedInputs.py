@@ -12,8 +12,6 @@ import time
 keyboard_controller = keyboard.Controller()
 
 def get_selected_text():
-    # Inside our own app, ask the widget directly. A synthetic copy can't work here:
-    # copy_selected_text() blocks the thread that would have to process it.
     if QApplication.activeWindow() is not None:
         return selected_text_in_app()
     return copy_selected_text()

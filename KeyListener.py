@@ -46,8 +46,8 @@ class KeyListener(QObject):
             from AppKit import NSEvent, NSEventMaskKeyDown
             from ApplicationServices import AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt
 
-            # Needed to see keys in other apps and to send Cmd+C to them.
-            # Shows the system prompt if access hasn't been granted.
+            # needed to see keys in other apps and to send cmd+c to them
+            # meant to show the system prompt if access hasn't been granted.
             if not AXIsProcessTrustedWithOptions({kAXTrustedCheckOptionPrompt: True}):
                 logging.getLogger(__name__).warning("Accessibility permission not granted")
 
@@ -62,7 +62,7 @@ class KeyListener(QObject):
                     self.key_pressed.emit(mac_key_name(event))
                 elif mac_key_name(event) == self.keybind:
                     self.keybind_pressed.emit()
-                return event                # don't swallow the keystroke
+                return event
 
             self._monitors = [
                 NSEvent.addGlobalMonitorForEventsMatchingMask_handler_(
