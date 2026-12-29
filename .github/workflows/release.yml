@@ -17,12 +17,12 @@ jobs:
           - name: windows
             os: windows-latest
             sep: ";"
-            icon: icon.ico
+            icon: app_icon.ico
             archive: OliverWeeder-windows.zip
           - name: macos
             os: macos-latest
             sep: ":"
-            icon: icon.icns
+            icon: app_icon.icns
             archive: OliverWeeder-macos.zip
 
     steps:
@@ -53,7 +53,7 @@ jobs:
             --noconfirm --clean --windowed
             --name OliverWeeder
             --icon "${{ matrix.icon }}"
-            --add-data "icon.ico${{ matrix.sep }}."
+            --add-data "app_icon.ico${{ matrix.sep }}."
             --osx-bundle-identifier au.scbo.oliverweeder
             --add-data "AutomatedWebPanel.js${{ matrix.sep }}."
             --add-data "oliver_weeder_logo.png${{ matrix.sep }}."

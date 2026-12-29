@@ -37,7 +37,7 @@ if __name__ == "__main__":
     app.setApplicationName("OliverWeeder")
     app.setApplicationVersion("3.1.1")
     if sys.platform == "win32":
-        app.setWindowIcon(QIcon(str(resource_path("icon.ico"))))
+        app.setWindowIcon(QIcon(str(resource_path("app_icon.ico"))))
     setup_logging(debug="--debug" in sys.argv)
     weeded_item_repository = SQLiteWeededItemRepository()
     window = MainWindow(weeded_item_repository)
