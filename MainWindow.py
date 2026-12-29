@@ -14,7 +14,7 @@ from WidgetConstructor import construct_button
 
 from KeyListener import KeyListener
 from EditKeybindDialog import EditKeybindDialog
-from AutomatedInputs import copy_selected_text
+from AutomatedInputs import get_selected_text
 
 from MessagePopup import show_error
 
@@ -194,7 +194,7 @@ class MainWindow(QMainWindow):
         if not self.circulation_desk.return_ready or not self.weed_management.weeding_ready:
             show_error(self, "Please wait for the oliver pages to load")
             return
-        barcode = copy_selected_text().strip()
+        barcode = get_selected_text().strip()
         if not barcode:
             show_error(self, "Selected text is empty")
             return
