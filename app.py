@@ -6,10 +6,12 @@ from pathlib import Path
 
 from PySide6.QtCore import QStandardPaths
 from PySide6.QtWidgets import QApplication
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QIcon
 from MainWindow import MainWindow
 
 from SQLiteWeededItemRepository import SQLiteWeededItemRepository
+
+from Resources import resource_path
 
 def setup_logging(debug=False):
     log_dir = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)) / "logs"
@@ -33,6 +35,9 @@ if __name__ == "__main__":
     app.setFont(QFont("Helvetica"))
     app.setOrganizationName("SCBO")
     app.setApplicationName("OliverWeeder")
+    app.setApplicationVersion("3.1.1")
+    if sys.platform == "win32":
+        app.setWindowIcon(QIcon(str(resource_path("icon.ico"))))
     setup_logging(debug="--debug" in sys.argv)
     weeded_item_repository = SQLiteWeededItemRepository()
     window = MainWindow(weeded_item_repository)

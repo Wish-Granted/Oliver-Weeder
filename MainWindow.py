@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit, QCheckBox, QFileDialog
+from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QDialog, QLineEdit, QCheckBox, QFileDialog, QApplication
 from PySide6.QtCore import Qt, QUrl, QSettings
 from PySide6.QtGui import QPixmap
 
@@ -39,7 +39,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.weeded_item_repository = weeded_item_repository
 
-        self.setWindowTitle("Oliver Weeder")
+        self.setWindowTitle(f"Oliver Weeder v{QApplication.applicationVersion()}")
         self.resize(1024, 768)
         
         self.central_widget = QWidget()
@@ -217,6 +217,12 @@ class MainWindow(QMainWindow):
 
         def weed_item(results, second_try = False):
             nonlocal item_information
+            if results is None:
+                if show_errors:
+                    show_error(self, "Oliver didn't respond for this item")
+                if callback:
+                    callback(None)
+                return
             if not results["image_src"]:
                 item_information = results
                 if second_try:

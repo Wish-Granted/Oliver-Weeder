@@ -17,15 +17,13 @@ jobs:
           - name: windows
             os: windows-latest
             sep: ";"
+            icon: icon.ico
             archive: OliverWeeder-windows.zip
           - name: macos
-            os: macos-latest        # Apple Silicon
+            os: macos-latest
             sep: ":"
+            icon: icon.icns
             archive: OliverWeeder-macos.zip
-          # - name: linux
-          #   os: ubuntu-latest
-          #   sep: ":"
-          #   archive: OliverWeeder-linux.tar.gz
 
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +52,8 @@ jobs:
           BUILD_CMD=(pyinstaller app.py
             --noconfirm --clean --windowed
             --name OliverWeeder
+            --icon "${{ matrix.icon }}"
+            --add-data "icon.ico${{ matrix.sep }}."
             --osx-bundle-identifier au.scbo.oliverweeder
             --add-data "AutomatedWebPanel.js${{ matrix.sep }}."
             --add-data "oliver_weeder_logo.png${{ matrix.sep }}."
